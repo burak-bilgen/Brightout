@@ -2,7 +2,7 @@
 
 Last updated: December 14, 2026
 
-Goodhour has no ads, no analytics and no tracking, and it has no accounts. It doesn't run a server of its own. This page lists everything that leaves your iPhone, and why.
+Goodhour has no ads, no analytics and no tracking, and it has no accounts. It doesn't run a server of its own. This page lists everything that leaves your device, and why.
 
 ## What leaves your device
 
@@ -38,6 +38,32 @@ Goodhour isn't directed at children and doesn't knowingly collect anything from 
 ## Changes
 
 If this changes, the date at the top changes with it, and the app's release notes will say so.
+
+## KVKK Aydınlatma Metni (Türkçe)
+
+Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi uyarınca hazırlanmıştır.
+
+**Veri sorumlusu.** Goodhour'un geliştiricisi Burak Bilgen. İletişim: burakbilgencontact@gmail.com
+
+**Hangi veriler, hangi amaçla işlenir.**
+
+- **Konum (koordinat):** Bulunduğun yerin hava tahminini almak için, yalnızca uygulama veya widget tahmini yenilerken Apple WeatherKit'e gönderilir. Konum yaklaşık 100 metre hassasiyetle alınır, saklanmaz ve konum geçmişi tutulmaz. Konum izni vermek zorunda değilsin; bunun yerine bir şehir seçebilirsin.
+- **Yolculuk başlangıç ve varış noktası, yer arama metni:** Rota, yol süresi ve yer önerisi için Apple MapKit'e gönderilir.
+- **Geri bildirim e-postası:** Yalnızca sen kendi e-posta uygulamandan gönderirsen geliştiriciye ulaşır. E-posta adresin, yazdıkların, eklersen bir ekran görüntüsü ile cihaz modeli, iOS sürümü ve uygulama sürümü içerir. Yalnızca geri bildirimini okumak ve yanıtlamak için kullanılır.
+- **Abonelik:** Ödemeyi Apple alır. Goodhour yalnızca aboneliğin etkin olup olmadığını kontrol eder; ödeme bilgilerine erişmez.
+- **Cihazda kalan veriler:** Ayarlar, kayıtlı yerler, ev ve iş konumu, "çok sıcak / çok soğuk" cevapların ve önbellekteki tahminler yalnızca cihazında tutulur, geliştiriciye gönderilmez.
+
+**Hukuki sebep.** Veriler, istediğin hizmetin (hava tahmini, rota, abonelik) sunulabilmesi için KVKK m. 5/2-c (bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması) ve geri bildirimini yanıtlamak için m. 5/2-f (meşru menfaat) kapsamında işlenir.
+
+**Toplama yöntemi.** Veriler, uygulamayı kullanırken otomatik yollarla, cihazının izinleri (konum, bildirim) çerçevesinde toplanır.
+
+**Aktarım.** Goodhour'un kendi sunucusu yoktur ve veriler reklam, analiz ya da veri simsarı amacıyla kimseyle paylaşılmaz. Hava, harita ve ödeme hizmetleri Apple Inc. ve bağlı şirketleri tarafından sağlanır ve sunucuları yurt dışında bulunabilir. Bu aktarım, yalnızca yukarıdaki hizmetlerin sunulması amacıyla ve KVKK m. 9'a uygun olarak yapılır. Apple'ın bu verileri nasıl işlediği [Apple Gizlilik Politikası](https://www.apple.com/tr/legal/privacy/)'nda anlatılır.
+
+**Saklama süresi.** Konum ve arama verileri istek tamamlanınca saklanmaz. Geri bildirim e-postaları, yanıtlandıktan sonra makul bir süre içinde silinir. Cihazdaki veriler uygulamayı sildiğinde silinir.
+
+**Hakların (KVKK m. 11).** Kişisel verilerinin işlenip işlenmediğini öğrenme, işlenmişse bilgi isteme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini, KVKK m. 7 çerçevesinde silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıldığı kişilere bildirilmesini isteme, otomatik sistemlerle analiz sonucu aleyhine bir sonuca itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğradıysan zararın giderilmesini talep etme haklarına sahipsin.
+
+**Başvuru.** Taleplerini burakbilgencontact@gmail.com adresine yazabilirsin. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır.
 
 ## Contact
 
