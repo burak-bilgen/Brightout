@@ -1,10 +1,10 @@
-# Goodhour
+# Brightout
 
-<img src="docs/icon.png" width="96" alt="Goodhour icon">
+<img src="docs/icon.png" width="96" alt="Brightout icon">
 
 An iOS weather app that answers the question you actually open a weather app for: should I go out, and when?
 
-Goodhour reads the WeatherKit forecast and turns it into a call for the day (go now, wait, or stay in), the hours that work for the things you do, and what to wear.
+Brightout reads the WeatherKit forecast and turns it into a call for the day (go now, wait, or stay in), the hours that work for the things you do, and what to wear.
 
 ## Features
 
@@ -18,7 +18,7 @@ Goodhour reads the WeatherKit forecast and turns it into a call for the day (go 
 - **Widgets** for the Home and Lock Screen, a morning notification, Siri shortcuts.
 - English and Turkish.
 
-### Goodhour Plus
+### Brightout Plus
 
 An optional subscription (monthly or yearly; there is no lifetime plan) adds:
 

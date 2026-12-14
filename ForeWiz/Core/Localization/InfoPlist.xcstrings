@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         }
       }
@@ -25,13 +25,13 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         }
       }
@@ -42,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour uses your location to get the forecast for where you are. It is sent only to Apple Weather for that, and never shared with anyone else."
+            "value": "Brightout uses your location to get the forecast for where you are. It is sent only to Apple Weather for that, and never shared with anyone else."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour, bulunduğun yerin hava tahminini almak için konumunu kullanır. Konumun yalnızca bunun için Apple Hava Durumu'na gönderilir, başka kimseyle paylaşılmaz."
+            "value": "Brightout, bulunduğun yerin hava tahminini almak için konumunu kullanır. Konumun yalnızca bunun için Apple Hava Durumu'na gönderilir, başka kimseyle paylaşılmaz."
           }
         }
       }

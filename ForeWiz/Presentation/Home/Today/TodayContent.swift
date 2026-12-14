@@ -209,13 +209,13 @@ struct Wordmark: View {
     var body: some View {
         HStack(alignment: .center, spacing: size * 0.18) {
             WordmarkGlyph(size: size * 1.05)
-            Text("goodhour")
+            Text("brightout")
                 .font(PulseFonts.display(size, weight: 800))
                 .tracking(-0.5)
                 .foregroundStyle(sky.ink)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Goodhour")
+        .accessibilityLabel("Brightout")
     }
 }
 

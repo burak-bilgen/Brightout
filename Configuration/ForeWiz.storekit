@@ -14,7 +14,7 @@
     {
       "id" : "5A6D1E20",
       "localizations" : [],
-      "name" : "Goodhour Plus",
+      "name" : "Brightout Plus",
       "subscriptions" : [
         {
           "adHocOffers" : [],
@@ -31,7 +31,7 @@
           "localizations" : [
             {
               "description" : "Every Plus feature, billed once a year.",
-              "displayName" : "Goodhour Plus Yearly",
+              "displayName" : "Brightout Plus Yearly",
               "locale" : "en_US"
             }
           ],
@@ -52,7 +52,7 @@
           "localizations" : [
             {
               "description" : "Every Plus feature, billed monthly.",
-              "displayName" : "Goodhour Plus Monthly",
+              "displayName" : "Brightout Plus Monthly",
               "locale" : "en_US"
             }
           ],

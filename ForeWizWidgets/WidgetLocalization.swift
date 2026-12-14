@@ -37,8 +37,8 @@ enum WidgetL10n {
             "tr": "Şimdi"
         ],
         "widget_placeholder_title": [
-            "en": "Goodhour",
-            "tr": "Goodhour"
+            "en": "Brightout",
+            "tr": "Brightout"
         ],
         "widget_placeholder_msg": [
             "en": "Open the app to load weather data.",
@@ -49,8 +49,8 @@ enum WidgetL10n {
             "tr": "Veri yok"
         ],
         "widget_name": [
-            "en": "Goodhour",
-            "tr": "Goodhour"
+            "en": "Brightout",
+            "tr": "Brightout"
         ],
         "widget_config_name": [
             "en": "Today's call",
@@ -89,32 +89,32 @@ enum WidgetL10n {
             "tr": "Henüz tahmin yok"
         ],
         "widget_waiting_msg": [
-            "en": "Open Goodhour once and your forecast shows up here.",
-            "tr": "Goodhour'u bir kez aç, tahminin burada görünsün."
+            "en": "Open Brightout once and your forecast shows up here.",
+            "tr": "Brightout'u bir kez aç, tahminin burada görünsün."
         ],
         "widget_config_error": [
             "en": "No forecast",
             "tr": "Tahmin yok"
         ],
         "widget_config_error_msg": [
-            "en": "Open Goodhour to load it.",
-            "tr": "Yüklemek için Goodhour'u aç."
+            "en": "Open Brightout to load it.",
+            "tr": "Yüklemek için Brightout'u aç."
         ],
         "widget_corrupted_title": [
             "en": "Needs a refresh",
             "tr": "Yenilenmesi gerek"
         ],
         "widget_corrupted_msg": [
-            "en": "Open Goodhour to fix the widget.",
-            "tr": "Widget'ı düzeltmek için Goodhour'u aç."
+            "en": "Open Brightout to fix the widget.",
+            "tr": "Widget'ı düzeltmek için Brightout'u aç."
         ],
         "widget_stale_title": [
             "en": "Out of date",
             "tr": "Güncel değil"
         ],
         "widget_stale_msg": [
-            "en": "This is old. Open Goodhour to refresh.",
-            "tr": "Bu veri eski. Yenilemek için Goodhour'u aç."
+            "en": "This is old. Open Brightout to refresh.",
+            "tr": "Bu veri eski. Yenilemek için Brightout'u aç."
         ],
         "widget_tap_to_open": [
             "en": "Tap to open",

@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// Goodhour Plus. Says plainly what you get, what it costs, and how to cancel.
+/// Brightout Plus. Says plainly what you get, what it costs, and how to cancel.
 struct PaywallView: View {
     enum Reason {
         case journey

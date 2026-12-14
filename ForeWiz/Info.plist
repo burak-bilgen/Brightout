@@ -10,7 +10,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Goodhour</string>
+	<string>Brightout</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -48,9 +48,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Goodhour uses your location to get the forecast for where you are. It is sent only to Apple Weather for that, and never shared with anyone else.</string>
+	<string>Brightout uses your location to get the forecast for where you are. It is sent only to Apple Weather for that, and never shared with anyone else.</string>
 	<key>NSPrivacyPolicyURL</key>
-	<string>https://burak-bilgen.github.io/Goodhour/privacy/</string>
+	<string>https://burak-bilgen.github.io/ForeWiz/privacy/</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>

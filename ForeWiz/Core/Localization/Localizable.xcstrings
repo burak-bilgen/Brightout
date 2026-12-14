@@ -473,7 +473,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         }
       }
@@ -3281,7 +3281,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "goodhour"
+            "value": "brightout"
           }
         }
       }
@@ -5893,7 +5893,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour reads the forecast for you and answers the question you actually have: should I go, and when?"
+            "value": "Brightout reads the forecast for you and answers the question you actually have: should I go, and when?"
           }
         },
         "tr": {
@@ -6080,7 +6080,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour needs one place to read the sky for. Use your location, or choose a city."
+            "value": "Brightout needs one place to read the sky for. Use your location, or choose a city."
           }
         },
         "tr": {
@@ -7576,13 +7576,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get Goodhour Plus"
+            "value": "Get Brightout Plus"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour Plus'a geç"
+            "value": "Brightout Plus'a geç"
           }
         }
       }
@@ -7593,7 +7593,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour stays free for everyday decisions. Plus adds the things that cost us real work behind the scenes."
+            "value": "Brightout stays free for everyday decisions. Plus adds the things that cost us real work behind the scenes."
           }
         },
         "tr": {
@@ -9463,13 +9463,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forget what Goodhour learned"
+            "value": "Forget what Brightout learned"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour'un öğrendiklerini sıfırla"
+            "value": "Brightout'un öğrendiklerini sıfırla"
           }
         }
       }
@@ -10908,13 +10908,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Goodhour to load it."
+            "value": "Open Brightout to load it."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yüklemek için Goodhour'u aç."
+            "value": "Yüklemek için Brightout'u aç."
           }
         }
       }
@@ -10942,13 +10942,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Goodhour to fix the widget."
+            "value": "Open Brightout to fix the widget."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Widget'ı düzeltmek için Goodhour'u aç."
+            "value": "Widget'ı düzeltmek için Brightout'u aç."
           }
         }
       }
@@ -11028,13 +11028,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour"
+            "value": "Brightout"
           }
         }
       }
@@ -11097,13 +11097,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is old. Open Goodhour to refresh."
+            "value": "This is old. Open Brightout to refresh."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu veri eski. Yenilemek için Goodhour'u aç."
+            "value": "Bu veri eski. Yenilemek için Brightout'u aç."
           }
         }
       }
@@ -11149,13 +11149,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Goodhour once and your forecast shows up here."
+            "value": "Open Brightout once and your forecast shows up here."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour'u bir kez aç, tahminin burada görünsün."
+            "value": "Brightout'u bir kez aç, tahminin burada görünsün."
           }
         }
       }
