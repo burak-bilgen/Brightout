@@ -185,7 +185,7 @@ struct DefaultRecommendationCandidateProvider: RecommendationCandidateProvider {
             displayValue = current.precipitationChance.map { L10n.percent($0) } ?? risk.title
         case .wind:
             signalKind = .wind
-            displayValue = current.windSpeedKph.map { "\(Int($0)) km/h" } ?? risk.title
+            displayValue = current.windSpeedKph.map { L10n.formatted("unit_kmh", String(Int($0))) } ?? risk.title
         case .uv:
             signalKind = .uvIndex
             displayValue = current.uvIndex.map { "UV \($0)" } ?? risk.title

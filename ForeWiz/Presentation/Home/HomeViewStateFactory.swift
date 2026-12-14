@@ -247,7 +247,7 @@ private extension HomeViewStateFactory {
         let windText: String
         if let wind = current.windSpeedKph {
             switch unitSystem {
-            case .metric: windText = String(format: "%.0f km/h", wind)
+            case .metric: windText = L10n.formatted("unit_kmh", String(format: "%.0f", wind))
             case .imperial: windText = String(format: "%.0f mph", wind / 1.60934)
             }
         } else {
@@ -420,7 +420,7 @@ private extension HomeViewStateFactory {
     func windText(_ kph: Double?, unitSystem: UnitSystem) -> String {
         guard let kph else { return "–" }
         switch unitSystem {
-        case .metric: return String(format: "%.0f km/h", kph)
+        case .metric: return L10n.formatted("unit_kmh", String(format: "%.0f", kph))
         case .imperial: return String(format: "%.0f mph", kph / 1.60934)
         }
     }

@@ -42,7 +42,7 @@ enum WidgetL10n {
         ],
         "widget_placeholder_msg": [
             "en": "Open the app to load weather data.",
-            "tr": "Hava durumunu görmek için uygulamayı aç."
+            "tr": "Hava durumunu yüklemek için uygulamayı aç."
         ],
         "widget_no_data": [
             "en": "No data",
@@ -58,7 +58,7 @@ enum WidgetL10n {
         ],
         "widget_config_desc": [
             "en": "Go now, wait, or stay in, with the next 12 hours at a glance.",
-            "tr": "Çık, bekle ya da kal kararı ve önümüzdeki 12 saat."
+            "tr": "Şimdi çık, bekle ya da içeride kal; önümüzdeki 12 saat bir bakışta."
         ],
         "widget_updated": [
             "en": "Updated",
@@ -90,7 +90,7 @@ enum WidgetL10n {
         ],
         "widget_waiting_msg": [
             "en": "Open Goodhour once and your forecast shows up here.",
-            "tr": "Goodhour'ı bir kez aç, tahminin burada görünsün."
+            "tr": "Goodhour'u bir kez aç, tahminin burada görünsün."
         ],
         "widget_config_error": [
             "en": "No forecast",
@@ -98,7 +98,7 @@ enum WidgetL10n {
         ],
         "widget_config_error_msg": [
             "en": "Open Goodhour to load it.",
-            "tr": "Yüklemek için Goodhour'ı aç."
+            "tr": "Yüklemek için Goodhour'u aç."
         ],
         "widget_corrupted_title": [
             "en": "Needs a refresh",
@@ -106,7 +106,7 @@ enum WidgetL10n {
         ],
         "widget_corrupted_msg": [
             "en": "Open Goodhour to fix the widget.",
-            "tr": "Widget'ı düzeltmek için Goodhour'ı aç."
+            "tr": "Widget'ı düzeltmek için Goodhour'u aç."
         ],
         "widget_stale_title": [
             "en": "Out of date",
@@ -114,22 +114,22 @@ enum WidgetL10n {
         ],
         "widget_stale_msg": [
             "en": "This is old. Open Goodhour to refresh.",
-            "tr": "Veri eski. Yenilemek için Goodhour'ı aç."
+            "tr": "Bu veri eski. Yenilemek için Goodhour'u aç."
         ],
         "widget_tap_to_open": [
             "en": "Tap to open",
             "tr": "Açmak için dokun"
         ],
         "w_go": ["en": "Go now.", "tr": "Şimdi çık."],
-        "w_go_until": ["en": "Good until about %@", "tr": "İyi hava %@ gibi bitiyor"],
+        "w_go_until": ["en": "Good until about %@", "tr": "Saat %@ civarına kadar iyi"],
         "w_wait": ["en": "Go at %@.", "tr": "%@ çık."],
-        "w_wait_from": ["en": "Not great until then", "tr": "O saate kadar hava iyi değil"],
+        "w_wait_from": ["en": "Not great until then", "tr": "O saate kadar pek iyi değil"],
         "w_skip": ["en": "Stay in.", "tr": "İçeride kal."],
-        "w_skip_detail": ["en": "No good window soon", "tr": "Yakın saatlerde iyi bir aralık yok"],
+        "w_skip_detail": ["en": "No good window soon", "tr": "Yakında iyi bir aralık yok"],
         "w_signal_go": ["en": "GO", "tr": "ÇIK"],
         "w_signal_wait": ["en": "WAIT", "tr": "BEKLE"],
         "w_signal_skip": ["en": "SKIP", "tr": "KAL"],
         "w_next_hours": ["en": "NEXT 12 HOURS", "tr": "ÖNÜMÜZDEKİ 12 SAAT"],
-        "w_rain": ["en": "%@ rain", "tr": "%@ yağış"],
+        "w_rain": ["en": "%@ rain", "tr": "Yağış %@"],
     ]
 }
