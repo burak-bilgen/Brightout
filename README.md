@@ -1,10 +1,10 @@
-# ForeWiz
+# Goodhour
 
-<img src="docs/icon.png" width="96" alt="ForeWiz icon">
+<img src="docs/icon.png" width="96" alt="Goodhour icon">
 
 An iOS weather app that answers the question you actually open a weather app for: should I go out, and when?
 
-ForeWiz reads the WeatherKit forecast and turns it into a call for the day (go now, wait, or stay in), the hours that work for the things you do, and what to wear.
+Goodhour reads the WeatherKit forecast and turns it into a call for the day (go now, wait, or stay in), the hours that work for the things you do, and what to wear.
 
 ## Features
 
@@ -18,7 +18,7 @@ ForeWiz reads the WeatherKit forecast and turns it into a call for the day (go n
 - **Widgets** for the Home and Lock Screen, a morning notification, Siri shortcuts.
 - English and Turkish.
 
-### ForeWiz Plus
+### Goodhour Plus
 
 An optional subscription (monthly or yearly; there is no lifetime plan) adds:
 

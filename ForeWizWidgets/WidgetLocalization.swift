@@ -37,8 +37,8 @@ enum WidgetL10n {
             "tr": "Şimdi"
         ],
         "widget_placeholder_title": [
-            "en": "ForeWiz",
-            "tr": "ForeWiz"
+            "en": "Goodhour",
+            "tr": "Goodhour"
         ],
         "widget_placeholder_msg": [
             "en": "Open the app to load weather data.",
@@ -49,8 +49,8 @@ enum WidgetL10n {
             "tr": "Veri yok"
         ],
         "widget_name": [
-            "en": "ForeWiz",
-            "tr": "ForeWiz"
+            "en": "Goodhour",
+            "tr": "Goodhour"
         ],
         "widget_config_name": [
             "en": "Today's call",
@@ -89,32 +89,32 @@ enum WidgetL10n {
             "tr": "Henüz tahmin yok"
         ],
         "widget_waiting_msg": [
-            "en": "Open ForeWiz once and your forecast shows up here.",
-            "tr": "ForeWiz'i bir kez aç, tahminin burada görünsün."
+            "en": "Open Goodhour once and your forecast shows up here.",
+            "tr": "Goodhour'ı bir kez aç, tahminin burada görünsün."
         ],
         "widget_config_error": [
             "en": "No forecast",
             "tr": "Tahmin yok"
         ],
         "widget_config_error_msg": [
-            "en": "Open ForeWiz to load it.",
-            "tr": "Yüklemek için ForeWiz'i aç."
+            "en": "Open Goodhour to load it.",
+            "tr": "Yüklemek için Goodhour'ı aç."
         ],
         "widget_corrupted_title": [
             "en": "Needs a refresh",
             "tr": "Yenilenmesi gerek"
         ],
         "widget_corrupted_msg": [
-            "en": "Open ForeWiz to fix the widget.",
-            "tr": "Widget'ı düzeltmek için ForeWiz'i aç."
+            "en": "Open Goodhour to fix the widget.",
+            "tr": "Widget'ı düzeltmek için Goodhour'ı aç."
         ],
         "widget_stale_title": [
             "en": "Out of date",
             "tr": "Güncel değil"
         ],
         "widget_stale_msg": [
-            "en": "This is old. Open ForeWiz to refresh.",
-            "tr": "Veri eski. Yenilemek için ForeWiz'i aç."
+            "en": "This is old. Open Goodhour to refresh.",
+            "tr": "Veri eski. Yenilemek için Goodhour'ı aç."
         ],
         "widget_tap_to_open": [
             "en": "Tap to open",

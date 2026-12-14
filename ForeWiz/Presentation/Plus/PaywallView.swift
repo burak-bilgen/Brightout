@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// ForeWiz Plus. Says plainly what you get, what it costs, and how to cancel.
+/// Goodhour Plus. Says plainly what you get, what it costs, and how to cancel.
 struct PaywallView: View {
     enum Reason {
         case journey

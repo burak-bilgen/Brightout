@@ -14,7 +14,7 @@
     {
       "id" : "5A6D1E20",
       "localizations" : [],
-      "name" : "ForeWiz Plus",
+      "name" : "Goodhour Plus",
       "subscriptions" : [
         {
           "adHocOffers" : [],
@@ -31,7 +31,7 @@
           "localizations" : [
             {
               "description" : "Every Plus feature, billed once a year.",
-              "displayName" : "ForeWiz Plus Yearly",
+              "displayName" : "Goodhour Plus Yearly",
               "locale" : "en_US"
             }
           ],
@@ -52,7 +52,7 @@
           "localizations" : [
             {
               "description" : "Every Plus feature, billed monthly.",
-              "displayName" : "ForeWiz Plus Monthly",
+              "displayName" : "Goodhour Plus Monthly",
               "locale" : "en_US"
             }
           ],

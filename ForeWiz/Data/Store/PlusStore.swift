@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import StoreKit
 
-/// ForeWiz Plus: one subscription group, monthly or yearly. No lifetime tier, no ads, ever.
+/// Goodhour Plus: one subscription group, monthly or yearly. No lifetime tier, no ads, ever.
 /// Built on StoreKit 2 directly, so no third party sees purchase data.
 @MainActor
 @Observable

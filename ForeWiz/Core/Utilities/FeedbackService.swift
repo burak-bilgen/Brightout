@@ -43,7 +43,7 @@ enum FeedbackService {
     private static let maxScreenshotSize = 10 * 1024 * 1024
 
     static func draft(type: FeedbackType, title: String, message: String, screenshotData: Data? = nil) -> Draft {
-        let subject = "[ForeWiz \(type.displayTitle)] \(title.trimmingCharacters(in: .whitespacesAndNewlines))"
+        let subject = "[Goodhour \(type.displayTitle)] \(title.trimmingCharacters(in: .whitespacesAndNewlines))"
         let body = """
         \(message.trimmingCharacters(in: .whitespacesAndNewlines))
 

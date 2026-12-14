@@ -5850,13 +5850,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz reads the forecast for you and answers the question you actually have: should I go, and when?"
+            "value": "Goodhour reads the forecast for you and answers the question you actually have: should I go, and when?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz tahmini senin yerine yorumlar ve asıl soruyu yanıtlar: dışarı çıkmalı mıyım, ne zaman?"
+            "value": "Goodhour tahmini senin yerine yorumlar ve asıl soruyu yanıtlar: dışarı çıkmalı mıyım, ne zaman?"
           }
         }
       }
@@ -6037,7 +6037,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz needs one place to read the sky for. Use your location, or choose a city."
+            "value": "Goodhour needs one place to read the sky for. Use your location, or choose a city."
           }
         },
         "tr": {
@@ -7533,13 +7533,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get ForeWiz Plus"
+            "value": "Get Goodhour Plus"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz Plus'a geç"
+            "value": "Goodhour Plus'a geç"
           }
         }
       }
@@ -7550,13 +7550,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz stays free for everyday decisions. Plus adds the things that cost us real work behind the scenes."
+            "value": "Goodhour stays free for everyday decisions. Plus adds the things that cost us real work behind the scenes."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz'in günlük özellikleri ücretsiz. Plus, yolculuk ve işe gidişle ilgili ek özellikleri açar."
+            "value": "Goodhour'ın günlük özellikleri ücretsiz. Plus, yolculuk ve işe gidişle ilgili ek özellikleri açar."
           }
         }
       }
@@ -9420,7 +9420,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forget what ForeWiz learned"
+            "value": "Forget what Goodhour learned"
           }
         },
         "tr": {
@@ -10848,13 +10848,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open ForeWiz to load it."
+            "value": "Open Goodhour to load it."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yüklemek için ForeWiz'i aç."
+            "value": "Yüklemek için Goodhour'ı aç."
           }
         }
       }
@@ -10882,13 +10882,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open ForeWiz to fix the widget."
+            "value": "Open Goodhour to fix the widget."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Widget'ı düzeltmek için ForeWiz'i aç."
+            "value": "Widget'ı düzeltmek için Goodhour'ı aç."
           }
         }
       }
@@ -10968,13 +10968,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz"
+            "value": "Goodhour"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz"
+            "value": "Goodhour"
           }
         }
       }
@@ -11037,13 +11037,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is old. Open ForeWiz to refresh."
+            "value": "This is old. Open Goodhour to refresh."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veri eski. Yenilemek için ForeWiz'i aç."
+            "value": "Veri eski. Yenilemek için Goodhour'ı aç."
           }
         }
       }
@@ -11089,13 +11089,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open ForeWiz once and your forecast shows up here."
+            "value": "Open Goodhour once and your forecast shows up here."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz'i bir kez aç, tahminin burada görünsün."
+            "value": "Goodhour'ı bir kez aç, tahminin burada görünsün."
           }
         }
       }
