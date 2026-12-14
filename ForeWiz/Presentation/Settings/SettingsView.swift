@@ -12,7 +12,6 @@ struct SettingsView: View {
 
     let onSave: () -> Void
     var onFeedbackTap: (() -> Void)?
-    var onHealthConsentTap: (() -> Void)?
     var onResetLearning: (() -> Void)?
     var favoriteActivities: [ActivityType] = UserComfortProfile.defaultFavoriteActivities
     var onActivitiesChanged: (([ActivityType]) -> Void)?
@@ -91,12 +90,6 @@ struct SettingsView: View {
 
                     section(4, L10n.text("settings_section_you")) {
                         VStack(spacing: 0) {
-                            if let onHealthConsentTap {
-                                linkRow(icon: "heart.text.square", title: L10n.text("health_consent_title"), detail: L10n.text("settings_health_detail")) {
-                                    onHealthConsentTap()
-                                }
-                                Rectangle().fill(sky.rule).frame(height: 1)
-                            }
                             if let onResetLearning {
                                 linkRow(
                                     icon: "arrow.counterclockwise",

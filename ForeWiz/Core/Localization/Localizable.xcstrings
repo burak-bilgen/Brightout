@@ -8,7 +8,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@ risk: %2$@"
           }
         },
@@ -27,7 +27,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@ · %2$@"
           }
         },
@@ -46,7 +46,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@%2$@"
           }
         },
@@ -63,14 +63,14 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@%2$@%3$@"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@%@%@"
+            "value": "%1$@%2$@%3$@"
           }
         }
       }
@@ -80,7 +80,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@: %2$@"
           }
         },
@@ -97,7 +97,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@: %2$@, Outdoor score %3$lld"
           }
         },
@@ -116,7 +116,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$@: %2$lld out of %3$lld, %4$@"
           }
         },
@@ -171,14 +171,14 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$lld%2$@"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%@"
+            "value": "%1$lld%2$@"
           }
         }
       }
@@ -415,40 +415,6 @@
         }
       }
     },
-    "Distance": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Distance"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesafe"
-          }
-        }
-      }
-    },
-    "Duration": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duration"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Süre"
-          }
-        }
-      }
-    },
     "Fetch the latest weather data for your location": {
       "extractionState": "manual",
       "localizations": {
@@ -654,23 +620,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tahmini Yenile"
-          }
-        }
-      }
-    },
-    "Safety": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Safety"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güvenlik"
           }
         }
       }
@@ -3409,23 +3358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Küçük bir hazırlıkla çıkılır"
-          }
-        }
-      }
-    },
-    "health_consent_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Health data"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sağlık verisi"
           }
         }
       }
@@ -7363,13 +7295,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Renews automatically until you cancel. Cancel anytime in Settings › Apple ID › Subscriptions, at least 24 hours before renewal."
+            "value": "Renews automatically until you cancel. Cancel anytime in Settings › your name › Subscriptions, at least 24 hours before renewal."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İptal edene kadar otomatik yenilenir. Yenilemeden en az 24 saat önce Ayarlar › Apple Kimliği › Abonelikler'den istediğin zaman iptal edebilirsin."
+            "value": "İptal edene kadar otomatik yenilenir. Yenilemeden en az 24 saat önce Ayarlar › adın › Abonelikler'den istediğin zaman iptal edebilirsin."
           }
         }
       }
@@ -7618,13 +7550,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No active subscription found for this Apple ID."
+            "value": "No active subscription found for this Apple Account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu Apple Kimliği için aktif abonelik bulunamadı."
+            "value": "Bu Apple Hesabı için aktif abonelik bulunamadı."
           }
         }
       }
@@ -8491,7 +8423,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "SAATLERE BAKMAK İÇİN KAYDIR"
+            "value": "SAATLERİ KAYDIR"
           }
         }
       }
@@ -9171,7 +9103,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konfor"
+            "value": "Rahatsızlık"
           }
         }
       }
@@ -9499,23 +9431,6 @@
         }
       }
     },
-    "settings_health_detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optional. Read on this iPhone only."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İsteğe bağlı. Yalnızca bu iPhone'da okunur."
-          }
-        }
-      }
-    },
     "settings_home": {
       "extractionState": "manual",
       "localizations": {
@@ -9647,7 +9562,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ev ve iş aynı yerde görünüyor."
+            "value": "Ev ve iş aynı yer, yani ortada bir yolculuk yok."
           }
         }
       }
@@ -9767,57 +9682,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "İş"
-          }
-        }
-      }
-    },
-    "signal_go": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Go"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çık"
-          }
-        }
-      }
-    },
-    "signal_skip": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skip"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kal"
-          }
-        }
-      }
-    },
-    "signal_wait": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wait"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bekle"
           }
         }
       }
@@ -10446,7 +10310,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İngiliz"
+            "value": "Emperyal"
           }
         }
       }
@@ -10787,23 +10651,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mecbursan en az kötü saat %@."
-          }
-        }
-      }
-    },
-    "verdict_wait": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wait a little."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biraz bekle."
           }
         }
       }

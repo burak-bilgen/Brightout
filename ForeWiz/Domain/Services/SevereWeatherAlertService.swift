@@ -37,7 +37,7 @@ enum SevereWeatherEvent: String, Codable, CaseIterable, Hashable, Sendable {
         }
     }
 
-    var turkishName: String {
+    var localizedName: String {
         switch self {
         case .tornado: return L10n.text("alert_tornado")
         case .flashFlood: return L10n.text("alert_flashFlood")
@@ -107,7 +107,7 @@ final class SevereWeatherAlertService {
             id: "alert-\(risk.id)",
             event: event,
             severity: risk.severity,
-            headline: "\(event.emoji) \(event.turkishName) \(L10n.text("alert_warning"))",
+            headline: "\(event.emoji) \(event.localizedName) \(L10n.text("alert_warning"))",
             description: risk.message,
             instruction: instruction(for: event),
             effective: Date(),

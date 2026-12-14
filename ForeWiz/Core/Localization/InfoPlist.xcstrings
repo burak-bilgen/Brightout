@@ -27,6 +27,12 @@
             "state": "new",
             "value": "ForeWiz"
           }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ForeWiz"
+          }
         }
       }
     },
@@ -36,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz uses your location to read the forecast for where you are. It is not stored or shared."
+            "value": "ForeWiz uses your location to get the forecast for where you are. It is sent only to Apple Weather for that, and never shared with anyone else."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ForeWiz, bulunduğun yerin hava tahminini göstermek için konumunu kullanır. Konumun saklanmaz ve kimseyle paylaşılmaz."
+            "value": "ForeWiz, bulunduğun yerin hava tahminini almak için konumunu kullanır. Konumun yalnızca bunun için Apple Hava Durumu'na gönderilir, başka kimseyle paylaşılmaz."
           }
         }
       }

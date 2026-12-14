@@ -119,7 +119,6 @@ private struct HomeRootView: View {
                     }
                 }
             },
-            onHealthConsentTap: nil,
             journeyPlanner: coordinator.container.journeyPlanner,
             currentLocation: { [container = coordinator.container] in try await container.locationRepository.getCurrentLocation() },
             homeLocation: coordinator.profile.homeLocation,

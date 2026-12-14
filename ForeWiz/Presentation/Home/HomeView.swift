@@ -9,7 +9,6 @@ struct HomeView: View {
 
     let onRecommendationLoaded: (DailyRecommendation) -> Void
     let onLocationsChanged: ([SavedLocation], String) -> Void
-    let onHealthConsentTap: (() -> Void)?
     let journeyPlanner: JourneyPlanner?
     let currentLocation: () async throws -> LocationCoordinate
     let homeLocation: SavedLocation?
@@ -94,7 +93,6 @@ struct HomeView: View {
                             showSettings = false
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showFeedbackSheet = true }
                         },
-                        onHealthConsentTap: onHealthConsentTap,
                         onResetLearning: { Task { await viewModel.resetLearning() } },
                         favoriteActivities: viewModel.favoriteActivities,
                         onActivitiesChanged: { list in viewModel.scheduleFavoriteActivitiesUpdate(list) }
@@ -248,7 +246,6 @@ private struct PreviewHomeView: View {
                 selectedLocationID: .constant("current"),
                 onRecommendationLoaded: { _ in },
                 onLocationsChanged: { _, _ in },
-                onHealthConsentTap: nil,
                 journeyPlanner: nil,
                 currentLocation: { LocationCoordinate(latitude: 41.0, longitude: 29.0) },
                 homeLocation: nil,

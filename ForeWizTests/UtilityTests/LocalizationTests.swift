@@ -106,9 +106,7 @@ struct LocalizationTests {
 
     @Test func journeyLabelsFit() {
         let plan = L10n.text("wizpath_plan_journey", lang: "tr")
-        let signal = L10n.text("signal_skip", lang: "tr")
         #expect(plan.count <= 20, "wizpath_plan_journey too long: '\(plan)'")
-        #expect(signal.count <= 6, "signal_skip too long for the chip: '\(signal)'")
     }
 
     @Test func everyKeyHasBothLanguages() {
