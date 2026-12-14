@@ -2874,13 +2874,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No mail app is set up on this iPhone. Write to %@ from any device."
+            "value": "No mail app is set up on this device. Write to %@ from any device."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu iPhone'da kurulu bir mail uygulaması yok. Herhangi bir cihazdan %@ adresine yazabilirsin."
+            "value": "Bu cihazda kurulu bir mail uygulaması yok. Herhangi bir cihazdan %@ adresine yazabilirsin."
           }
         }
       }
@@ -6071,13 +6071,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No ads, no tracking, no account. Your settings stay on this iPhone."
+            "value": "No ads, no tracking, no account. Your settings stay on your device."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reklam yok, takip yok, hesap yok. Ayarların bu iPhone'da kalır."
+            "value": "Reklam yok, takip yok, hesap yok. Ayarların cihazında kalır."
           }
         }
       }
@@ -7584,7 +7584,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ free, then billed yearly"
+            "value": "%@ free trial, then billed yearly"
           }
         },
         "tr": {
@@ -10474,13 +10474,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "it's raining"
+            "value": "rain is likely"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "yağmur var"
+            "value": "yağmur ihtimali yüksek"
           }
         }
       }
