@@ -182,8 +182,8 @@ struct PaywallView: View {
                                 .background(sky.go, in: Capsule())
                         }
                     }
-                    if option == .yearly, let trial = store.trialText {
-                        Text(L10n.formatted("plus_trial_then", trial))
+                    if let trial = store.trialText(for: option) {
+                        Text(L10n.formatted(option == .yearly ? "plus_trial_then" : "plus_trial_then_monthly", trial))
                             .font(PulseType.caption)
                             .foregroundStyle(sky.inkSoft)
                     } else if option == .yearly {
@@ -215,7 +215,7 @@ struct PaywallView: View {
     }
 
     private var purchaseButton: some View {
-        let hasTrial = plan == .yearly && store.trialText != nil
+        let hasTrial = store.trialText(for: plan) != nil
         return VStack(spacing: 10) {
             Button {
                 Task { await buy() }
@@ -247,7 +247,7 @@ struct PaywallView: View {
 
     private var finePrint: some View {
         VStack(spacing: 12) {
-            Text(L10n.text("plus_fine_print"))
+            Text(finePrintText)
                 .font(PulseType.caption)
                 .foregroundStyle(sky.inkSoft)
                 .multilineTextAlignment(.center)
@@ -266,6 +266,14 @@ struct PaywallView: View {
             .foregroundStyle(sky.ink)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// With a trial, say plainly that the price starts when it ends unless cancelled first.
+    private var finePrintText: String {
+        guard let trial = store.trialText(for: plan), let product = store.product(for: plan) else {
+            return L10n.text("plus_fine_print")
+        }
+        return L10n.formatted(plan == .yearly ? "plus_fine_print_trial_yearly" : "plus_fine_print_trial_monthly", trial, product.displayPrice)
     }
 
     private var activeState: some View {

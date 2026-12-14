@@ -61,7 +61,12 @@
           "referenceName" : "Plus Monthly",
           "subscriptionGroupID" : "5A6D1E20",
           "type" : "RecurringSubscription",
-          "winbackOffers" : []
+          "winbackOffers" : [],
+          "introductoryOffer" : {
+            "internalID" : "8A41C7E3",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          }
         }
       ]
     }

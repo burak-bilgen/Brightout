@@ -22,10 +22,14 @@ final class PlusStore {
     private(set) var products: [Product] = []
     private(set) var isPlus = false
     private(set) var isLoadingProducts = false
-    /// Set when the yearly plan's intro offer is available to this Apple ID.
-    private(set) var trialPeriod: Product.SubscriptionPeriod?
+    /// Free-trial length per plan, set only when this Apple Account can still take the offer.
+    /// Apple allows one introductory offer per subscription group, so both plans share eligibility.
+    private(set) var trialPeriods: [Plan: Product.SubscriptionPeriod] = [:]
+
     /// Worded at read time, so it follows the app language if that changes after the products loaded.
-    var trialText: String? { trialPeriod.map(Self.periodText) }
+    func trialText(for plan: Plan) -> String? {
+        trialPeriods[plan].map(Self.periodText)
+    }
 
     @ObservationIgnored private var updatesTask: Task<Void, Never>?
     @ObservationIgnored private let defaults = UserDefaults(suiteName: "group.forewiz") ?? .standard
@@ -59,12 +63,15 @@ final class PlusStore {
         do {
             let loaded = try await Product.products(for: Plan.allCases.map(\.rawValue))
             products = loaded.sorted { $0.price > $1.price }
-            if let yearly = product(for: .yearly),
-               let offer = yearly.subscription?.introductoryOffer,
-               offer.paymentMode == .freeTrial,
-               await yearly.subscription?.isEligibleForIntroOffer == true {
-                trialPeriod = offer.period
+            var trials: [Plan: Product.SubscriptionPeriod] = [:]
+            for plan in Plan.allCases {
+                guard let subscription = product(for: plan)?.subscription,
+                      let offer = subscription.introductoryOffer,
+                      offer.paymentMode == .freeTrial,
+                      await subscription.isEligibleForIntroOffer else { continue }
+                trials[plan] = offer.period
             }
+            trialPeriods = trials
         } catch {
             products = []
         }

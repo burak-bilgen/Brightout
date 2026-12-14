@@ -7276,6 +7276,40 @@
         }
       }
     },
+    "plus_fine_print_trial_monthly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ free trial, then %2$@ a month. Renews automatically until you cancel. Cancel anytime in Settings › your name › Subscriptions, at least 24 hours before the trial or a renewal ends, and you won't be charged."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ücretsiz deneme, sonra aylık %2$@. İptal etmediğin sürece otomatik yenilenir. Deneme ya da yenileme bitmeden en az 24 saat önce Ayarlar › adın › Abonelikler bölümünden iptal edersen ücret alınmaz."
+          }
+        }
+      }
+    },
+    "plus_fine_print_trial_yearly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ free trial, then %2$@ a year. Renews automatically until you cancel. Cancel anytime in Settings › your name › Subscriptions, at least 24 hours before the trial or a renewal ends, and you won't be charged."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ücretsiz deneme, sonra yıllık %2$@. İptal etmediğin sürece otomatik yenilenir. Deneme ya da yenileme bitmeden en az 24 saat önce Ayarlar › adın › Abonelikler bölümünden iptal edersen ücret alınmaz."
+          }
+        }
+      }
+    },
     "plus_headline": {
       "extractionState": "manual",
       "localizations": {
@@ -7646,6 +7680,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ücretsiz deneme, sonra yıllık ödeme"
+          }
+        }
+      }
+    },
+    "plus_trial_then_monthly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ free trial, then billed monthly"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ücretsiz deneme, sonra aylık ödeme"
           }
         }
       }
