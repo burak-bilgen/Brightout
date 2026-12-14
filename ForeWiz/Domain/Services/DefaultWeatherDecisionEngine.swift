@@ -210,7 +210,7 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
                 type: .rain,
                 severity: severity,
                 title: L10n.text("risk_nearby_rain"),
-                message: String(format: L10n.text("risk_nearby_rain_message"), chance, minutes)
+                message: String(format: L10n.text("risk_nearby_rain_message"), minutes, chance)
             )
         ]
     }

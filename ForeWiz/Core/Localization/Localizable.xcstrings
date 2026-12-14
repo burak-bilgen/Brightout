@@ -6182,13 +6182,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cold. A warm coat, a sweater and closed shoes. Layers let you adjust."
+            "value": "A warm coat, a sweater and closed shoes. Layers let you adjust."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hava soğuk. Sıcak bir mont, kazak ve kapalı ayakkabı. Üst üste giyinirsen gerektiğinde birini çıkarabilirsin."
+            "value": "Kalın bir mont, kazak ve kapalı ayakkabı giy. Üst üste giyinirsen ısındığında birini çıkarabilirsin."
           }
         }
       }
@@ -6205,7 +6205,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biraz serin. Kazak ya da kapüşonlu ve kapalı ayakkabı. Üşüyorsan ince bir atkı."
+            "value": "Hava biraz serin. Kazak ya da kapüşonlu bir şey ve kapalı ayakkabı giy. Çabuk üşüyorsan ince bir atkı da al."
           }
         }
       }
@@ -6239,7 +6239,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çok sıcak. En ince tişörtün, şort, yanına su ve güneş kremi."
+            "value": "Hava çok sıcak. En ince tişörtünü ve şort giy, yanına su ve güneş kremi al."
           }
         }
       }
@@ -6256,7 +6256,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıcak ve nemli. Bol, nefes alan kumaşlar ve bulabildiğin kadar gölge."
+            "value": "Hava sıcak ve nemli. Bol, nefes alan kumaşlar giy ve olabildiğince gölgede kal."
           }
         }
       }
@@ -6273,7 +6273,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dondurucu soğuk. Kışlık mont, termal içlik, eldiven ve bere. Dışarıda kısa kal."
+            "value": "Hava dondurucu. Kışlık mont, termal içlik, eldiven ve bere giy. Dışarıda fazla kalma."
           }
         }
       }
@@ -6284,13 +6284,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warm. A T-shirt and light trousers. Water if you're out for a while."
+            "value": "A T-shirt and light trousers. Take water if you're out for a while."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıcak. Tişört ve ince pantolon. Uzun süre dışarıdaysan yanına su al."
+            "value": "Tişört ve ince bir pantolon giy. Uzun süre dışarıda kalacaksan yanına su al."
           }
         }
       }
@@ -6307,7 +6307,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıcak ve yapış yapış. İnce pamuklu ya da keten giy, mümkünse şort."
+            "value": "Hava sıcak ve bunaltıcı. İnce pamuklu ya da keten giy, mümkünse şort tercih et."
           }
         }
       }
@@ -6352,13 +6352,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mild. A T-shirt with a light jacket or cardigan you can take off."
+            "value": "A T-shirt with a light jacket or cardigan you can take off."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilık. Tişört, üstüne de istediğinde çıkarabileceğin ince bir ceket ya da hırka."
+            "value": "Tişörtün üstüne kolayca çıkarabileceğin ince bir ceket ya da hırka al."
           }
         }
       }
@@ -6375,7 +6375,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yağmur geliyor. Yağmurluk ya da şemsiye ve su geçirmeyen ayakkabı."
+            "value": "Yağmur geliyor. Yağmurluk ya da şemsiye al, su geçirmeyen ayakkabı giy."
           }
         }
       }
@@ -6392,7 +6392,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Güneş sert. Şapka, güneş gözlüğü ve güneş kremi."
+            "value": "Güneş sert. Şapka tak, güneş gözlüğü ve güneş kremi kullan."
           }
         }
       }
@@ -6403,13 +6403,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pleasantly warm. A T-shirt and casual trousers are enough."
+            "value": "A T-shirt and casual trousers are enough."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hava güzel. Tişört ve rahat bir pantolon yeter."
+            "value": "Tişört ve rahat bir pantolon yeter."
           }
         }
       }
@@ -6426,7 +6426,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilık ve biraz bunaltıcı. Terletmeyen, ince bir şey giy."
+            "value": "Hava ılık ve biraz bunaltıcı. İnce, terletmeyen bir şey giy."
           }
         }
       }
@@ -6443,7 +6443,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rüzgarlı. Rüzgarlık ya da rüzgar geçirmeyen bir ceket. Bisikletteysen sert esintilere dikkat."
+            "value": "Hava rüzgarlı. Rüzgarlık ya da rüzgar geçirmeyen bir ceket giy. Bisikletteysen sert esintilere dikkat et."
           }
         }
       }
