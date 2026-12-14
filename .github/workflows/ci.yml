@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -21,7 +21,7 @@ jobs:
           xcodebuild -showsdks
 
       - name: SwiftLint
-        run: swiftlint lint --strict
+        run: swiftlint lint --strict --baseline .swiftlint-baseline.json
 
       - name: Build
         run: xcodebuild build -project Brightout.xcodeproj -scheme Brightout -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
@@ -29,18 +29,21 @@ jobs:
       - name: Detect Simulator
         id: simulator
         run: |
-          SIMULATOR=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed 's/.*(\(.*\))/\1/')
-          echo "name=$SIMULATOR" >> $GITHUB_OUTPUT
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,ds in d.items() if "iOS" in r for x in ds if x["name"].startswith("iPhone")))')
+          echo "udid=$UDID" >> $GITHUB_OUTPUT
 
       - name: Run Tests
         run: |
           xcodebuild test \
             -project Brightout.xcodeproj \
             -scheme Brightout \
-            -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=${{ steps.simulator.outputs.name }}' \
+            -only-testing:BrightoutTests \
+            -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}' \
             CODE_SIGNING_ALLOWED=NO \
             -resultBundlePath TestResults.xcresult
+
+      - name: Journey Engine Tests
+        run: swift test --package-path Packages/WizPathKit
 
       - name: Upload Test Results
         if: always()

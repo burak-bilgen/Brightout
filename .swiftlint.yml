@@ -53,5 +53,6 @@ nesting:
 excluded:
   - DerivedData
   - .build
+  - Packages/*/.build
   - Pods
   - WeatherAssistantTests/Generated
