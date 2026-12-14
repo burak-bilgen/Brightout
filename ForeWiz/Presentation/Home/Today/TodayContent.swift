@@ -89,7 +89,7 @@ struct TodayContent: View {
                 }
                 .pulseReveal(6, active: contentReady)
 
-                section(number(.week), L10n.text("section_week")) {
+                section(number(.week), L10n.text("section_week"), trailing: Self.dateFormatter.string(from: .now)) {
                     WeekBlock(days: state.dailyForecasts)
                 }
                 .pulseReveal(7, active: contentReady)
@@ -136,7 +136,7 @@ struct TodayContent: View {
     // MARK: Masthead
 
     private var masthead: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
                 Wordmark()
                 Spacer()
@@ -147,31 +147,20 @@ struct TodayContent: View {
             }
 
             Button(action: onLocationTap) {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     Image(systemName: "location.fill")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(sky.paper)
-                        .frame(width: 24, height: 24)
-                        .background(sky.sun, in: Circle())
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(locationName)
-                            .font(PulseType.bodyStrong)
-                            .foregroundStyle(sky.ink)
-                            .lineLimit(1)
-                        Text(Self.dateFormatter.string(from: .now))
-                            .font(PulseType.caption)
-                            .foregroundStyle(sky.inkSoft)
-                    }
+                        .foregroundStyle(sky.sun)
+                    Text(locationName)
+                        .font(PulseType.bodyStrong)
+                        .foregroundStyle(sky.ink)
+                        .lineLimit(1)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(sky.inkSoft)
-                        .padding(.leading, 2)
                 }
-                .padding(.leading, 6)
-                .padding(.trailing, 14)
                 .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().stroke(sky.rule, lineWidth: 1))
+                .contentShape(Rectangle())
             }
             .buttonStyle(PulsePressStyle())
             .accessibilityLabel(L10n.formatted("accessibility_change_location", locationName))
@@ -199,7 +188,7 @@ struct TodayContent: View {
     private static var dateFormatter: DateFormatter {
         let f = DateFormatter()
         f.locale = L10n.locale
-        f.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
+        f.setLocalizedDateFormatFromTemplate("d MMMM")
         return f
     }
 
