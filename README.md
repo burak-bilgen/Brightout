@@ -22,7 +22,7 @@ Brightout reads the WeatherKit forecast and turns it into a call for the day (go
 
 ### Brightout Plus
 
-An optional subscription (monthly or yearly; there is no lifetime plan) adds:
+An optional subscription adds the features below. It is monthly or yearly, with a free trial (1 week on monthly, 2 weeks on yearly) and no lifetime plan.
 
 - **When to leave:** the next six hours of departure times, compared
 - **Trips on the Lock Screen** as a Live Activity
