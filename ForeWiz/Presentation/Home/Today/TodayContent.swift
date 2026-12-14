@@ -136,37 +136,42 @@ struct TodayContent: View {
     // MARK: Masthead
 
     private var masthead: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center) {
-                Wordmark()
-                Spacer()
-                HStack(spacing: 8) {
-                    iconButton("point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", label: L10n.text("wizpath_plan_journey"), action: onJourneyTap)
-                    iconButton("slider.horizontal.3", label: L10n.text("settings_title"), action: onSettingsTap)
-                }
-            }
-
-            Button(action: onLocationTap) {
-                HStack(spacing: 6) {
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(sky.sun)
-                    Text(locationName)
-                        .font(PulseType.bodyStrong)
-                        .foregroundStyle(sky.ink)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(sky.inkSoft)
-                }
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PulsePressStyle())
-            .accessibilityLabel(L10n.formatted("accessibility_change_location", locationName))
+        HStack(alignment: .center, spacing: 6) {
+            Wordmark(size: 19)
+                .fixedSize()
+            Spacer(minLength: 4)
+            iconButton("point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", label: L10n.text("wizpath_plan_journey"), action: onJourneyTap)
+            iconButton("slider.horizontal.3", label: L10n.text("settings_title"), action: onSettingsTap)
+            locationButton
         }
         .padding(.horizontal, 6)
         .padding(.bottom, 4)
+    }
+
+    /// Same height and material as the icon buttons, so the three read as one toolbar.
+    private var locationButton: some View {
+        Button {
+            HapticEngine.shared.light()
+            onLocationTap()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "location.fill")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(sky.sun)
+                Text(locationName)
+                    .font(PulseFonts.text(15, weight: 640))
+                    .foregroundStyle(sky.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 13)
+            .frame(height: 42)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().stroke(sky.rule, lineWidth: 1))
+        }
+        .buttonStyle(PulsePressStyle())
+        .accessibilityLabel(L10n.formatted("accessibility_change_location", locationName))
     }
 
     private func iconButton(_ systemName: String, label: String, action: @escaping () -> Void) -> some View {
@@ -177,7 +182,7 @@ struct TodayContent: View {
             Image(systemName: systemName)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(sky.ink)
-                .frame(width: 44, height: 44)
+                .frame(width: 42, height: 42)
                 .background(.ultraThinMaterial, in: Circle())
                 .overlay(Circle().stroke(sky.rule, lineWidth: 1))
         }
