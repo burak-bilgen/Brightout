@@ -41,4 +41,4 @@ If this changes, the date at the top changes with it, and the app's release note
 
 ## Contact
 
-[support@forewiz.app](mailto:support@forewiz.app)
+[burakbilgencontact@gmail.com](mailto:burakbilgencontact@gmail.com)

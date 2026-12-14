@@ -5,7 +5,7 @@ import UIKit
 enum FeedbackService {
 
     /// Feedback goes out as an email from the user's own mail app. No server of ours or anyone else's sits in between.
-    static let supportAddress = "support@forewiz.app"
+    static let supportAddress = "burakbilgencontact@gmail.com"
 
     enum FeedbackType: String, CaseIterable, Sendable {
         case bugReport
