@@ -24,7 +24,7 @@ jobs:
         run: swiftlint lint --strict
 
       - name: Build
-        run: xcodebuild build -project ForeWiz.xcodeproj -scheme ForeWiz -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build -project Brightout.xcodeproj -scheme Brightout -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
       - name: Detect Simulator
         id: simulator
@@ -35,8 +35,8 @@ jobs:
       - name: Run Tests
         run: |
           xcodebuild test \
-            -project ForeWiz.xcodeproj \
-            -scheme ForeWiz \
+            -project Brightout.xcodeproj \
+            -scheme Brightout \
             -sdk iphonesimulator \
             -destination 'platform=iOS Simulator,name=${{ steps.simulator.outputs.name }}' \
             CODE_SIGNING_ALLOWED=NO \
@@ -50,4 +50,4 @@ jobs:
           path: TestResults.xcresult
 
       - name: Build for Release Validation
-        run: xcodebuild build-for-testing -project ForeWiz.xcodeproj -scheme ForeWiz -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build-for-testing -project Brightout.xcodeproj -scheme Brightout -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO

@@ -1,4 +1,4 @@
-// Renders the 1024px app icon. Usage: swift scripts/render-app-icon.swift ForeWiz/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+// Renders the 1024px app icon. Usage: swift scripts/render-app-icon.swift Brightout/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 import CoreGraphics
 import Foundation
 import ImageIO

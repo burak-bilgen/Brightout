@@ -32,16 +32,16 @@ Everything else is free.
 
 ## Structure
 
-The app was called ForeWiz before it shipped as Brightout. Targets, folders and the bundle ID keep the old name.
+The app was called ForeWiz before it shipped as Brightout. The bundle ID, the app group and stored keys (`com.forewiz.*`, `forewiz.*`) keep the old name on purpose: changing them would make updates lose users' settings, widgets and subscriptions.
 
 | Path | Contents |
 |---|---|
-| `ForeWiz/` | App: domain logic, data layer, SwiftUI presentation |
-| `ForeWiz/Core/DesignSystem/Pulse` | Design system: palette, type, motion, components |
+| `Brightout/` | App: domain logic, data layer, SwiftUI presentation |
+| `Brightout/Core/DesignSystem/Pulse` | Design system: palette, type, motion, components |
 | `Packages/WizPathKit` | Journey engine: route sampling, hazard scoring, departure advice |
-| `ForeWizWidgets/`, `ForeWizLiveActivity/` | Extensions |
-| `ForeWizTests/`, `Packages/WizPathKit/Tests` | Tests |
-| `Configuration/ForeWiz.storekit` | Local StoreKit configuration for testing Plus |
+| `BrightoutWidgets/`, `BrightoutLiveActivity/` | Extensions |
+| `BrightoutTests/`, `Packages/WizPathKit/Tests` | Tests |
+| `Configuration/Brightout.storekit` | Local StoreKit configuration for testing Plus |
 | `site/` | Support and privacy pages, published by `scripts/publish-site.sh` |
 | `docs/ASO.md` | App Store name, subtitle and keywords per locale |
 
@@ -49,12 +49,12 @@ Scoring lives outside the UI and is tested directly. The journey engine has no U
 
 ## Running it
 
-Needs Xcode 26 or later, iOS 17 or later, and an Apple Developer account with the WeatherKit capability. Open `ForeWiz.xcodeproj`, set your team, and run. The simulator uses built-in sample weather.
+Needs Xcode 26 or later, iOS 17 or later, and an Apple Developer account with the WeatherKit capability. Open `Brightout.xcodeproj`, set your team, and run. The simulator uses built-in sample weather.
 
-To test Plus, run from Xcode: the scheme uses `Configuration/ForeWiz.storekit`.
+To test Plus, run from Xcode: the scheme uses `Configuration/Brightout.storekit`.
 
 ```bash
-xcodebuild test -project ForeWiz.xcodeproj -scheme ForeWiz -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -project Brightout.xcodeproj -scheme Brightout -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 ## Privacy

@@ -12,7 +12,7 @@ gh repo clone "$PUBLIC_REPO" "$work/repo" -- -q
 rm -rf "$work/repo/Brightout-src"
 cp -R site "$work/repo/Brightout-src"
 mkdir -p "$work/repo/Brightout-src/assets/fonts"
-cp ForeWiz/Resources/Fonts/*.ttf ForeWiz/Resources/Fonts/OFL-*.txt "$work/repo/Brightout-src/assets/fonts/"
+cp Brightout/Resources/Fonts/*.ttf Brightout/Resources/Fonts/OFL-*.txt "$work/repo/Brightout-src/assets/fonts/"
 
 cd "$work/repo"
 git add -A
