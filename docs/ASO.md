@@ -24,6 +24,6 @@ The Turkish description leaves out minute-by-minute rain, because Apple Weather 
 
 The promotional text can change at any time without a new version. Everything else waits for the next version once one is in review.
 
-## After 1.2 goes live
+## App Privacy
 
-App Privacy still says precise location is "used for tracking". App Store Connect refuses to publish "No" while the live 1.1 binary still has `NSUserTrackingUsageDescription` (left from the old ads integration). Builds 10–13 don't have the key, so once 1.2 is live, change App Privacy › Precise Location › tracking to **No** and publish.
+1.2 went live on 2026-12-14. On 2026-12-15 App Privacy › Precise Location was changed to tracking **No** and published. The label now reads only "Data Not Linked to You: Location (App Functionality)". The old "used for tracking" answer came from the 1.1 ads integration (`NSUserTrackingUsageDescription`), which builds 10 and later no longer have.
