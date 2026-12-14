@@ -40,7 +40,7 @@ struct TodayContent: View {
                         .pulseReveal(1, active: contentReady)
                 }
 
-                VerdictBlock(verdict: verdict, weather: state.currentWeather, selected: selectedHourItem, currentRain: state.hourlyScores.first?.precipitationChance ?? 0, nowcast: state.nowcast, yesterdayText: state.yesterdayText)
+                VerdictBlock(verdict: verdict, weather: state.currentWeather, selected: selectedHourItem, currentRain: state.hourlyScores.first?.precipitationChance ?? 0, nowcast: state.nowcast, yesterdayText: state.yesterdayText, place: locationName)
                     .pulseReveal(1, active: contentReady)
 
                 section(1, L10n.text("section_when"), trailing: L10n.text("ribbon_legend")) {
@@ -136,42 +136,16 @@ struct TodayContent: View {
     // MARK: Masthead
 
     private var masthead: some View {
-        HStack(alignment: .center, spacing: 6) {
-            Wordmark(size: 19)
+        HStack(alignment: .center, spacing: 8) {
+            Wordmark()
                 .fixedSize()
             Spacer(minLength: 4)
             iconButton("point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", label: L10n.text("wizpath_plan_journey"), action: onJourneyTap)
+            iconButton("location.fill", label: L10n.formatted("accessibility_change_location", locationName), action: onLocationTap)
             iconButton("slider.horizontal.3", label: L10n.text("settings_title"), action: onSettingsTap)
-            locationButton
         }
         .padding(.horizontal, 6)
         .padding(.bottom, 4)
-    }
-
-    /// Same height and material as the icon buttons, so the three read as one toolbar.
-    private var locationButton: some View {
-        Button {
-            HapticEngine.shared.light()
-            onLocationTap()
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "location.fill")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(sky.sun)
-                Text(locationName)
-                    .font(PulseFonts.text(15, weight: 640))
-                    .foregroundStyle(sky.ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            .padding(.leading, 12)
-            .padding(.trailing, 13)
-            .frame(height: 42)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(sky.rule, lineWidth: 1))
-        }
-        .buttonStyle(PulsePressStyle())
-        .accessibilityLabel(L10n.formatted("accessibility_change_location", locationName))
     }
 
     private func iconButton(_ systemName: String, label: String, action: @escaping () -> Void) -> some View {
@@ -182,7 +156,7 @@ struct TodayContent: View {
             Image(systemName: systemName)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(sky.ink)
-                .frame(width: 42, height: 42)
+                .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
                 .overlay(Circle().stroke(sky.rule, lineWidth: 1))
         }
@@ -254,9 +228,29 @@ private struct VerdictBlock: View {
     let currentRain: Double
     var nowcast: Nowcast? = nil
     var yesterdayText: String? = nil
+    /// Where the forecast is for; shown beside "Now" so the toolbar can stay icon-only.
+    var place: String? = nil
 
     @Environment(\.sky) private var sky
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Above the big temperature: the place it is for, or the hour being scrubbed.
+    @ViewBuilder
+    private var readoutLabel: some View {
+        if let selected {
+            Text(String(format: "%02d:00", selected.hour))
+        } else if let place, !place.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Image(systemName: "location.fill")
+                    .font(.system(size: 8.5, weight: .bold))
+                Text(place.uppercased(with: L10n.locale))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+            }
+        } else {
+            Text(L10n.text("readout_now"))
+        }
+    }
 
     private var gradient: [Color] {
         switch verdict.kind {
@@ -373,7 +367,7 @@ private struct VerdictBlock: View {
     private var readout: some View {
         HStack(alignment: .bottom, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(selected.map { String(format: "%02d:00", $0.hour) } ?? L10n.text("readout_now"))
+                readoutLabel
                     .font(PulseFonts.display(10.5, weight: 600))
                     .tracking(1.2)
                     .foregroundStyle(poster.opacity(0.6))
