@@ -9,6 +9,7 @@ struct JourneyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: JourneyActivityAttributes.self) { context in
             LockScreenView(context: context)
+                .environment(\.locale, context.attributes.locale)
                 .activityBackgroundTint(Palette.canvas)
                 .activitySystemActionForegroundColor(Palette.ink)
         } dynamicIsland: { context in
@@ -28,9 +29,11 @@ struct JourneyLiveActivity: Widget {
                         Text(context.attributes.destinationName)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .multilineTextAlignment(.trailing)
+                            .lineLimit(2)
                     }
                     .padding(.trailing, 4)
+                    .environment(\.locale, context.attributes.locale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -53,6 +56,7 @@ struct JourneyLiveActivity: Widget {
                 Text(context.state.arrival, style: .time)
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .monospacedDigit()
+                    .environment(\.locale, context.attributes.locale)
             } minimal: {
                 Circle()
                     .fill(Palette.signal(context.state.signal))
@@ -85,18 +89,18 @@ private struct LockScreenView: View {
                         .textCase(.uppercase)
                         .font(.system(size: 11, weight: .bold))
                         .tracking(1)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Palette.ink.opacity(0.6))
                 Text(context.state.headline)
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Palette.ink)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail = context.state.detail {
                     Text(detail)
                         .font(.system(size: 13))
                         .foregroundStyle(Palette.ink.opacity(0.7))
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -114,6 +118,12 @@ private struct LockScreenView: View {
             }
         }
         .padding(16)
+    }
+}
+
+private extension JourneyActivityAttributes {
+    var locale: Locale {
+        languageCode.map { Locale(identifier: $0) } ?? .current
     }
 }
 

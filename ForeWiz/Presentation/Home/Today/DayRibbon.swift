@@ -110,13 +110,25 @@ struct DayRibbon: View {
     private var hourLabels: some View {
         GeometryReader { proxy in
             let slot = proxy.size.width / CGFloat(max(hours.count, 1))
-            ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
-                if index == 0 || hour.hour % 3 == 0 && index > 1 {
-                    Text(index == 0 ? L10n.text("ribbon_now").uppercased(with: L10n.locale) : String(format: "%02d", hour.hour))
-                        .font(PulseFonts.display(9.5, weight: index == 0 ? 700 : 400))
-                        .foregroundStyle(index == 0 ? sky.sun : sky.inkSoft)
-                        .fixedSize()
-                        .position(x: slot * (CGFloat(index) + 0.5), y: 7)
+            let now = L10n.text("ribbon_now").uppercased(with: L10n.locale)
+            // The wide display face runs about 0.8 em per capital; keep hour labels clear of "now".
+            let nowEnd = CGFloat(now.count) * 9.5 * 0.82 + 8
+            ZStack(alignment: .topLeading) {
+                Text(now)
+                    .font(PulseFonts.display(9.5, weight: 700))
+                    .foregroundStyle(sky.sun)
+                    .fixedSize()
+                    .position(x: max(slot / 2, nowEnd / 2 - 4), y: 7)
+
+                ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
+                    let x = slot * (CGFloat(index) + 0.5)
+                    if index > 0, hour.hour % 3 == 0, x - 8 > nowEnd {
+                        Text(String(format: "%02d", hour.hour))
+                            .font(PulseFonts.display(9.5, weight: 400))
+                            .foregroundStyle(sky.inkSoft)
+                            .fixedSize()
+                            .position(x: x, y: 7)
+                    }
                 }
             }
         }

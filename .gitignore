@@ -34,6 +34,8 @@ Carthage/Build
 # Swift Package Manager
 .build/
 Packages/*/
+# Our own local package is source, not a downloaded dependency.
+!Packages/WizPathKit/
 
 # Playgrounds (user-specific)
 *.playground/Pages/*.xcuserdata

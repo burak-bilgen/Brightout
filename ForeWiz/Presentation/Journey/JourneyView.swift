@@ -12,10 +12,13 @@ struct JourneyView: View {
     @Environment(PlusStore.self) private var store
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var showPaywall = false
+    /// The screen the map is drawn on, so a route can be fitted between the top bar and the panel.
+    @State private var screen = Screen()
     @FocusState private var searchFocused: Bool
 
     var body: some View {
         GeometryReader { proxy in
+            let _ = updateScreen(proxy)
             ZStack(alignment: .top) {
                 map
                     .ignoresSafeArea()
@@ -45,6 +48,12 @@ struct JourneyView: View {
         .onAppear {
             if model.phase == .choosing { searchFocused = true }
         }
+        .task {
+            await model.locate()
+            // MapKit drops a camera change made before the map has drawn once.
+            try? await Task.sleep(for: .milliseconds(250))
+            centerOnOrigin()
+        }
     }
 
     private func panelHeight(in height: CGFloat) -> CGFloat {
@@ -57,6 +66,14 @@ struct JourneyView: View {
     }
 
     // MARK: Map
+
+    private func centerOnOrigin() {
+        guard model.plan == nil, let origin = model.origin else { return }
+        let center = CLLocationCoordinate2D(latitude: origin.latitude, longitude: origin.longitude)
+        withAnimation(.easeInOut(duration: 0.6)) {
+            camera = .region(MKCoordinateRegion(center: center, latitudinalMeters: 8_000, longitudinalMeters: 8_000))
+        }
+    }
 
     private var map: some View {
         Map(position: $camera) {
@@ -104,6 +121,19 @@ struct JourneyView: View {
         .mapControls { }
     }
 
+    private struct Screen: Equatable {
+        var size: CGSize = .zero
+        var insets = EdgeInsets()
+    }
+
+    private func updateScreen(_ proxy: GeometryProxy) {
+        let current = Screen(size: proxy.size, insets: proxy.safeAreaInsets)
+        guard current != screen else { return }
+        DispatchQueue.main.async { screen = current }
+    }
+
+    /// Fits the selected route into the part of the map that is not covered:
+    /// below the top bar and above the panel.
     private func frameRoute() {
         guard let route = model.selectedRoute else { return }
         let points = route.route.coordinates.map { MKMapPoint($0.clLocation) }
@@ -112,11 +142,34 @@ struct JourneyView: View {
         for point in points.dropFirst() {
             rect = rect.union(MKMapRect(origin: point, size: MKMapSize(width: 0, height: 0)))
         }
-        // Leave room for the panel over the bottom of the map.
-        let padded = rect.insetBy(dx: -rect.width * 0.18 - 800, dy: -rect.height * 0.25 - 800)
-        let shifted = MKMapRect(origin: MKMapPoint(x: padded.origin.x, y: padded.origin.y + padded.height * 0.55), size: padded.size)
+
+        let width = screen.size.width
+        let fullHeight = screen.size.height + screen.insets.top + screen.insets.bottom
+        guard width > 0, fullHeight > 0 else {
+            withAnimation(.easeInOut(duration: 1.0)) { camera = .rect(rect.insetBy(dx: -rect.width * 0.3, dy: -rect.height * 0.3)) }
+            return
+        }
+        let topCovered = screen.insets.top + 80
+        let bottomCovered = panelHeight(in: screen.size.height) + screen.insets.bottom
+        let visibleHeight = max(fullHeight - topCovered - bottomCovered, 120)
+        let margin: CGFloat = 28
+
+        // Map points per screen point, so the route fills the visible box with a margin.
+        let routeWidth = max(rect.width, 400)
+        let routeHeight = max(rect.height, 400)
+        let scale = max(routeWidth / Double(width - margin * 2), routeHeight / Double(visibleHeight - margin * 2))
+
+        let cameraWidth = Double(width) * scale
+        let cameraHeight = Double(fullHeight) * scale
+        let centerY = Double(topCovered + visibleHeight / 2) * scale
+        let cameraRect = MKMapRect(
+            x: rect.midX - cameraWidth / 2,
+            y: rect.midY - centerY,
+            width: cameraWidth,
+            height: cameraHeight
+        )
         withAnimation(.easeInOut(duration: 1.0)) {
-            camera = .rect(shifted)
+            camera = .rect(cameraRect)
         }
     }
 
@@ -725,12 +778,12 @@ private struct DepartureStrip: View {
                         // and pushes the strip, and the whole panel, past the screen edge.
                         Color.clear
                             .frame(height: 12)
-                            .overlay {
+                            .overlay(alignment: index == 0 ? .leading : .center) {
                                 Text(index == 0 ? L10n.text("ribbon_now") : label(option.departure))
                                     .font(PulseFonts.display(9, weight: index == selected ? 700 : 500))
                                     .foregroundStyle(index == selected ? sky.sun : sky.inkSoft)
                                     .fixedSize()
-                                    .opacity(index == 0 || index % 2 == 0 || index == selected ? 1 : 0)
+                                    .opacity(showsLabel(at: index) ? 1 : 0)
                             }
                     }
                     .frame(maxWidth: .infinity)
@@ -752,6 +805,14 @@ private struct DepartureStrip: View {
 
     private func label(_ date: Date) -> String {
         JourneyText.time(date)
+    }
+
+    /// A column is narrower than a time label, so labels go on every other column
+    /// and step aside for the selected one instead of running into it.
+    private func showsLabel(at index: Int) -> Bool {
+        if index == selected { return true }
+        guard index == 0 || index % 2 == 0 else { return false }
+        return abs(index - selected) >= 2
     }
 }
 

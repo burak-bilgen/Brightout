@@ -32,6 +32,8 @@ final class JourneyViewModel {
     /// Index into the route's departure options; 0 is "leave now".
     var selectedDeparture = 0
     private(set) var activeActivityID: String?
+    /// Where the trip starts: the same location the forecast uses, not whatever the map guesses.
+    private(set) var origin: LocationCoordinate?
 
     let search = PlaceSearch()
     let quickPlaces: [SavedLocation]
@@ -64,6 +66,13 @@ final class JourneyViewModel {
     }
 
     // MARK: Actions
+
+    /// Finds the starting point once, so the map and place search open around it.
+    func locate() async {
+        guard origin == nil, let here = try? await currentLocation(), here.isUsable else { return }
+        origin = here
+        search.focus(on: here)
+    }
 
     func choose(_ completion: MKLocalSearchCompletion) async {
         guard let item = await search.resolve(completion) else {
@@ -112,6 +121,9 @@ final class JourneyViewModel {
         selectedRouteID = nil
         do {
             let here = try await currentLocation()
+            guard here.isUsable else { throw LocationError.unusable }
+            origin = here
+            search.focus(on: here)
             let plan = try await planner.plan(
                 from: JourneyCoordinate(latitude: here.latitude, longitude: here.longitude),
                 to: destination.coordinate,
@@ -159,7 +171,7 @@ final class JourneyViewModel {
         )
         do {
             let activity = try Activity.request(
-                attributes: JourneyActivityAttributes(destinationName: destination.name, modeRaw: mode.rawValue),
+                attributes: JourneyActivityAttributes(destinationName: destination.name, modeRaw: mode.rawValue, languageCode: L10n.currentLanguageCode),
                 content: ActivityContent(state: state, staleDate: now.arrival.addingTimeInterval(15 * 60))
             )
             activeActivityID = activity.id
@@ -172,6 +184,10 @@ final class JourneyViewModel {
 
 extension JourneyViewModel: Identifiable {}
 
+private enum LocationError: Error {
+    case unusable
+}
+
 /// Apple's place autocomplete, wrapped for SwiftUI.
 @MainActor
 @Observable
@@ -183,6 +199,15 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
         super.init()
         completer.delegate = self
         completer.resultTypes = [.address, .pointOfInterest]
+    }
+
+    /// Ranks nearby places first instead of matches on the other side of the world.
+    func focus(on location: LocationCoordinate) {
+        completer.region = MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude),
+            latitudinalMeters: 60_000,
+            longitudinalMeters: 60_000
+        )
     }
 
     func update(query: String) {
