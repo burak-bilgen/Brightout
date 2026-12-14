@@ -670,7 +670,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne yapmayı planladığın"
+            "value": "Planladığın aktivite"
           }
         }
       }
@@ -2625,7 +2625,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kat kat giyin ve gereğinden uzun dışarıda kalma."
+            "value": "sıkı giyin ve dışarıda gereğinden uzun kalma."
           }
         }
       }
@@ -2659,7 +2659,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gökyüzü sessiz."
+            "value": "Tahmin alınamadı."
           }
         }
       }
@@ -3271,7 +3271,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sana göre ayarlandı: hissedilen sıcaklıkta %@"
+            "value": "Sana göre ayarlandı: hissedilen sıcaklık %@"
           }
         }
       }
@@ -3536,7 +3536,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dengesiz bir gün. Kısa planlar daha güvenli."
+            "value": "Hava değişken. Kısa planlar daha güvenli."
           }
         }
       }
@@ -3638,7 +3638,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kat kat giyin, açıkta ten bırakma, yolculukları kısa tut."
+            "value": "Sıkı giyin, açıkta yer bırakma, dışarıda kısa kal."
           }
         }
       }
@@ -4233,7 +4233,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kısa bir bekleyiş yolculuğu belirgin şekilde iyileştiriyor. Yol %@ sürüyor."
+            "value": "Biraz beklersen yolculuk belirgin şekilde daha iyi geçer. Yol %@ sürüyor."
           }
         }
       }
@@ -4369,7 +4369,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yol boyunca gökyüzü okunuyor…"
+            "value": "Rota boyunca hava kontrol ediliyor…"
           }
         }
       }
@@ -4709,7 +4709,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gökyüzü okunuyor…"
+            "value": "Tahmin yükleniyor…"
           }
         }
       }
@@ -5185,7 +5185,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İşe gidişin, her gün kontrol edilir"
+            "value": "İşe gidiş yolun her gün kontrol edilsin"
           }
         }
       }
@@ -5474,7 +5474,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "hava soğuk, kat kat giyin"
+            "value": "hava soğuk, sıkı giyin"
           }
         }
       }
@@ -5491,7 +5491,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "hava ağır olacak, yavaş git"
+            "value": "hava bunaltıcı olacak, kendini yorma"
           }
         }
       }
@@ -5559,7 +5559,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ani rüzgar kuvvetli, uzun süre açıkta kalma"
+            "value": "sert esintiler var, uzun süre açıkta kalma"
           }
         }
       }
@@ -5899,7 +5899,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour tahmini senin yerine okur ve asıl sorunun cevabını verir: çıkmalı mıyım, ne zaman?"
+            "value": "Hava tahminini senin yerine yorumlar ve asıl sorunun cevabını verir: dışarı çıkmalı mıyım, ne zaman?"
           }
         }
       }
@@ -6086,7 +6086,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour gökyüzünü okumak için bir yer bilmeli. Konumunu kullan ya da bir şehir seç."
+            "value": "Tahmin için bir konuma ihtiyacımız var. Konumunu kullan ya da bir şehir seç."
           }
         }
       }
@@ -6188,7 +6188,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soğuk. Sıcak bir mont, kazak ve kapalı ayakkabı. Kat kat giyinirsen ayarlaması kolay olur."
+            "value": "Hava soğuk. Sıcak bir mont, kazak ve kapalı ayakkabı. Üst üste giyinirsen gerektiğinde birini çıkarabilirsin."
           }
         }
       }
@@ -6222,7 +6222,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akşam sıcaklık belirgin şekilde düşüyor. Geç saate kalacaksan yanına bir kat daha al."
+            "value": "Akşam hava belirgin şekilde soğuyor. Geç saate kalacaksan yanına bir hırka ya da ceket al."
           }
         }
       }
@@ -6239,7 +6239,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çok sıcak. En ince tişörtün, şort, su ve güneş koruması."
+            "value": "Çok sıcak. En ince tişörtün, şort, yanına su ve güneş kremi."
           }
         }
       }
@@ -6273,7 +6273,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dondurucu. Kışlık mont, termal içlik, eldiven ve bere. Dışarıda kısa kal."
+            "value": "Dondurucu soğuk. Kışlık mont, termal içlik, eldiven ve bere. Dışarıda kısa kal."
           }
         }
       }
@@ -6290,7 +6290,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıcak. Tişört ve ince pantolon. Uzun süre dışarıdaysan su."
+            "value": "Sıcak. Tişört ve ince pantolon. Uzun süre dışarıdaysan yanına su al."
           }
         }
       }
@@ -6307,7 +6307,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıcak ve yapış yapış. İnce pamuklu ya da keten, mümkünse şort."
+            "value": "Sıcak ve yapış yapış. İnce pamuklu ya da keten giy, mümkünse şort."
           }
         }
       }
@@ -6324,7 +6324,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nemli. Bol pamuklu ya da keten kıyafet yapışma hissini azaltır."
+            "value": "Hava nemli. Bol pamuklu ya da keten kıyafetler yapış yapış hissi azaltır."
           }
         }
       }
@@ -6341,7 +6341,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugün sıcaklık çok değişiyor. Kat kat başla, öğlene doğru katları çıkar."
+            "value": "Bugün sıcaklık çok değişiyor. Sabah üst üste giyin, öğlene doğru birini çıkarırsın."
           }
         }
       }
@@ -6358,7 +6358,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilık. Tişört ve üstüne çıkarabileceğin ince bir ceket ya da hırka."
+            "value": "Ilık. Tişört, üstüne de istediğinde çıkarabileceğin ince bir ceket ya da hırka."
           }
         }
       }
@@ -6409,7 +6409,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoş bir sıcaklık. Tişört ve rahat bir pantolon yeter."
+            "value": "Hava güzel. Tişört ve rahat bir pantolon yeter."
           }
         }
       }
@@ -6426,7 +6426,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilık ve biraz bunaltıcı. Üstüne nefes alan bir şey giy."
+            "value": "Ilık ve biraz bunaltıcı. Terletmeyen, ince bir şey giy."
           }
         }
       }
@@ -6443,7 +6443,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rüzgarlı. Rüzgarlık ya da sık dokulu bir ceket. Bisikletteysen ani rüzgarlara dikkat."
+            "value": "Rüzgarlı. Rüzgarlık ya da rüzgar geçirmeyen bir ceket. Bisikletteysen sert esintilere dikkat."
           }
         }
       }
@@ -6528,7 +6528,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İnce ve rahat"
+            "value": "Hafif ve rahat"
           }
         }
       }
@@ -6715,7 +6715,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soğuk. Sıkı giyin."
+            "value": "Hava soğuk. Sıkı giyin."
           }
         }
       }
@@ -6732,7 +6732,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıcak. İnce giyin."
+            "value": "Hava sıcak. İnce giyin."
           }
         }
       }
@@ -6749,7 +6749,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilık. İnce bir kat yeter."
+            "value": "Ilık bir gün. Üstüne ince bir şey alman yeter."
           }
         }
       }
@@ -6800,7 +6800,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ arasında dışarıda olma."
+            "value": "%@ arası dışarıda olmamaya çalış."
           }
         }
       }
@@ -6817,7 +6817,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akşam serinliyor. Yanına bir kat al."
+            "value": "Akşam serinliyor. Yanına bir hırka al."
           }
         }
       }
@@ -7072,7 +7072,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kötü bir günün en iyisi"
+            "value": "Bugünün en iyisi bu"
           }
         }
       }
@@ -7599,7 +7599,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goodhour günlük kararlar için hep ücretsiz. Plus ise arka planda gerçek emek isteyen özellikleri ekler."
+            "value": "Günlük kararlar hep ücretsiz. Plus, yolculuk ve işe gidiş için ek özellikler sunar."
           }
         }
       }
@@ -8381,7 +8381,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "OKUMAK İÇİN KAYDIR"
+            "value": "SAATLER İÇİN KAYDIR"
           }
         }
       }
@@ -8432,7 +8432,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uzun süre dışarıdaysan kat kat giyinmek ve kapalı ayakkabı önemli."
+            "value": "Uzun süre dışarıdaysan sıkı giyin ve kapalı ayakkabı tercih et."
           }
         }
       }
@@ -8466,7 +8466,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu düzeyde sıcak sağlık riski taşır. İçeride kal, su iç, yaşlı komşularını kontrol et."
+            "value": "Bu sıcaklık sağlık için risklidir. İçeride kal, bol su iç, yaşlı komşularına bir göz at."
           }
         }
       }
@@ -9163,7 +9163,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Güneş kremi, şapka ve biraz gölge. Cildin farkı hissedecek."
+            "value": "Güneş kremi sür, şapka tak, mümkünse gölgede kal."
           }
         }
       }
