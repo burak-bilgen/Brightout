@@ -1,16 +1,18 @@
 import SwiftUI
+import MessageUI
 import PhotosUI
 
-/// Send a note to the developer: a type, a title, the message, optionally an email and a screenshot.
+/// Write a note to the developer: a type, a title, the message and optionally a screenshot.
+/// Sending hands it to the user's own mail app, so nothing goes through a third-party service.
 struct FeedbackSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.sky) private var sky
+    @Environment(\.openURL) private var openURL
 
     @State private var feedbackType: FeedbackService.FeedbackType = .generalFeedback
     @State private var title = ""
     @State private var message = ""
-    @State private var email = ""
-    @State private var isSubmitting = false
+    @State private var mailDraft: FeedbackService.Draft?
     @State private var submitSuccess = false
     @State private var errorMessage: String?
     @State private var selectedPhotoItem: PhotosPickerItem?
@@ -19,19 +21,11 @@ struct FeedbackSheetView: View {
     @State private var burst = 0
     @FocusState private var focused: Field?
 
-    private enum Field { case title, message, email }
+    private enum Field { case title, message }
 
     private var isFormValid: Bool {
         !title.trimmingCharacters(in: .whitespaces).isEmpty
             && !message.trimmingCharacters(in: .whitespaces).isEmpty
-            && (email.isEmpty || isValidEmail(email))
-    }
-
-    private var isEmailInvalid: Bool { !email.isEmpty && !isValidEmail(email) }
-
-    private func isValidEmail(_ email: String) -> Bool {
-        let pattern = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
-        return NSPredicate(format: "SELF MATCHES %@", pattern).evaluate(with: email)
     }
 
     var body: some View {
@@ -79,25 +73,10 @@ struct FeedbackSheetView: View {
                     }
                     .pulseReveal(3, active: appears)
 
-                    field(4, L10n.text("feedback_email_label")) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            TextField(L10n.text("feedback_email_placeholder"), text: $email)
-                                .focused($focused, equals: .email)
-                                .keyboardType(.emailAddress)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .modifier(PulseInput(isFocused: focused == .email, isInvalid: isEmailInvalid))
-                            Text(isEmailInvalid ? L10n.text("feedback_email_invalid") : L10n.text("feedback_email_hint"))
-                                .font(PulseType.caption)
-                                .foregroundStyle(isEmailInvalid ? sky.skip : sky.inkSoft)
-                        }
-                    }
-                    .pulseReveal(4, active: appears)
-
-                    field(5, L10n.text("feedback_screenshot_label")) {
+                    field(4, L10n.text("feedback_screenshot_label")) {
                         screenshotPicker
                     }
-                    .pulseReveal(5, active: appears)
+                    .pulseReveal(4, active: appears)
 
                     if let errorMessage {
                         HStack(alignment: .top, spacing: 10) {
@@ -114,7 +93,7 @@ struct FeedbackSheetView: View {
                     }
 
                     sendButton
-                        .pulseReveal(6, active: appears)
+                        .pulseReveal(5, active: appears)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 20)
@@ -129,7 +108,22 @@ struct FeedbackSheetView: View {
         }
         .animation(PulseMotion.settle, value: errorMessage)
         .animation(PulseMotion.settle, value: submitSuccess)
-        .interactiveDismissDisabled(isSubmitting)
+        .sheet(item: $mailDraft) { draft in
+            MailComposeView(draft: draft) { result in
+                mailDraft = nil
+                switch result {
+                case .sent, .saved:
+                    submitSuccess = true
+                    HapticEngine.shared.success()
+                case .failed:
+                    errorMessage = L10n.text("error_unknown")
+                    HapticEngine.shared.error()
+                default:
+                    break
+                }
+            }
+            .ignoresSafeArea()
+        }
         .onAppear { appears = true }
         .onChange(of: selectedPhotoItem) { _, newItem in
             Task {
@@ -256,13 +250,9 @@ struct FeedbackSheetView: View {
     private var sendButton: some View {
         Button(action: submitFeedback) {
             HStack(spacing: 10) {
-                if isSubmitting {
-                    ProgressView().tint(sky.paper)
-                } else {
-                    Image(systemName: "paperplane.fill")
-                        .font(.system(size: 14, weight: .bold))
-                }
-                Text(isSubmitting ? L10n.text("feedback_sending") : L10n.text("feedback_send"))
+                Image(systemName: "paperplane.fill")
+                    .font(.system(size: 14, weight: .bold))
+                Text(L10n.text("feedback_send"))
                     .font(PulseType.bodyStrong)
             }
             .foregroundStyle(isFormValid ? sky.paper : sky.inkSoft)
@@ -273,7 +263,7 @@ struct FeedbackSheetView: View {
             .shadow(color: isFormValid ? sky.sun.opacity(0.35) : .clear, radius: 18, y: 6)
         }
         .buttonStyle(PulsePressStyle())
-        .disabled(!isFormValid || isSubmitting)
+        .disabled(!isFormValid)
         .animation(PulseMotion.snappy, value: isFormValid)
     }
 
@@ -327,28 +317,21 @@ struct FeedbackSheetView: View {
     private func submitFeedback() {
         guard isFormValid else { return }
         focused = nil
-        isSubmitting = true
         errorMessage = nil
         HapticEngine.shared.medium()
 
-        Task {
-            do {
-                try await FeedbackService.sendFeedback(
-                    type: feedbackType,
-                    title: title,
-                    message: message,
-                    email: email,
-                    screenshotData: selectedPhotoData
-                )
-                await MainActor.run {
-                    isSubmitting = false
-                    submitSuccess = true
-                    HapticEngine.shared.success()
-                }
-            } catch {
-                await MainActor.run {
-                    isSubmitting = false
-                    errorMessage = error.localizedDescription
+        let draft = FeedbackService.draft(
+            type: feedbackType,
+            title: title,
+            message: message,
+            screenshotData: selectedPhotoData
+        )
+        if MailComposeView.canSendMail {
+            mailDraft = draft
+        } else if let url = draft.mailtoURL {
+            openURL(url) { accepted in
+                if !accepted {
+                    errorMessage = L10n.formatted("feedback_no_mail", FeedbackService.supportAddress)
                     HapticEngine.shared.error()
                 }
             }
@@ -361,6 +344,7 @@ private struct PulseInput: ViewModifier {
     var isFocused: Bool
     var isInvalid = false
     @Environment(\.sky) private var sky
+    @Environment(\.openURL) private var openURL
 
     func body(content: Content) -> some View {
         content

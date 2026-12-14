@@ -1,6 +1,6 @@
 # ForeWiz Privacy Policy
 
-Last updated: December 13, 2026
+Last updated: December 14, 2026
 
 ForeWiz has no ads, no analytics and no tracking, and it has no accounts. It doesn't run a server of its own. This page lists everything that leaves your iPhone, and why.
 
@@ -11,10 +11,10 @@ ForeWiz has no ads, no analytics and no tracking, and it has no accounts. It doe
 | Location (coordinates) | While the app or widget refreshes the forecast | Apple WeatherKit | To get the forecast for where you are |
 | Start and destination of a trip | When you plan a trip | Apple MapKit | To get the route and travel time |
 | Search text | When you search for a place | Apple MapKit | To suggest places |
-| Feedback message, optional email and optional screenshot | Only when you press Send on the feedback form | Formspree (formspree.io), which forwards it by email to the developer | To read and answer your feedback |
+| Feedback email, and a screenshot if you attach one | Only when you send it from your own mail app | The developer, by ordinary email | To read and answer your feedback |
 | Purchases | When you subscribe to ForeWiz Plus | Apple (App Store) | Apple handles payment. ForeWiz only checks whether a subscription is active. |
 
-Apple's handling of this data is covered by [Apple's privacy policy](https://www.apple.com/legal/privacy/). Formspree's is at [formspree.io/legal/privacy-policy](https://formspree.io/legal/privacy-policy).
+Apple's handling of this data is covered by [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 
 ## What stays on your device
 

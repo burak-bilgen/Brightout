@@ -2834,91 +2834,6 @@
         }
       }
     },
-    "feedback_email_hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only used if we need to ask you something."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yalnızca sana bir şey sormamız gerekirse kullanılır."
-          }
-        }
-      }
-    },
-    "feedback_email_invalid": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That email doesn't look right."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu e-posta doğru görünmüyor."
-          }
-        }
-      }
-    },
-    "feedback_email_label": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email (optional)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "E-posta (isteğe bağlı)"
-          }
-        }
-      }
-    },
-    "feedback_email_placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "you@example.com"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sen@ornek.com"
-          }
-        }
-      }
-    },
-    "feedback_error_config": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feedback isn't available right now. Try again later."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geri bildirim şu an kullanılamıyor. Sonra tekrar dene."
-          }
-        }
-      }
-    },
     "feedback_message_label": {
       "extractionState": "manual",
       "localizations": {
@@ -2949,6 +2864,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne oldu? Ya da ne görmek istersin?"
+          }
+        }
+      }
+    },
+    "feedback_no_mail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No mail app is set up on this iPhone. Write to %@ from any device."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'da kurulu bir mail uygulaması yok. Herhangi bir cihazdan %@ adresine yazabilirsin."
           }
         }
       }
@@ -3027,30 +2959,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send"
+            "value": "Continue in Mail"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gönder"
-          }
-        }
-      }
-    },
-    "feedback_sending": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sending…"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderiliyor…"
+            "value": "Mail'de devam et"
           }
         }
       }
@@ -3061,13 +2976,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A bug, an idea, or something that annoyed you. It all goes straight to the person who makes the app."
+            "value": "A bug, an idea, or something that annoyed you. It opens as an email to the person who makes the app."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir hata, bir fikir ya da canını sıkan bir şey. Mesajın doğrudan uygulamayı yapan kişiye gider."
+            "value": "Bir hata, bir fikir ya da canını sıkan bir şey. Uygulamayı yapan kişiye e-posta olarak açılır."
           }
         }
       }
