@@ -84,10 +84,10 @@ public enum JourneyScoring {
 
     /// 0–100 for a single point. Dangers weigh far more than cautions.
     public static func score(for hazards: [JourneyHazard]) -> Int {
-        let penalty = hazards.reduce(0) { total, hazard in
-            total + penalty(for: hazard)
+        let total = hazards.reduce(0) { sum, hazard in
+            sum + Self.penalty(for: hazard)
         }
-        return max(0, 100 - penalty)
+        return max(0, 100 - total)
     }
 
     static func penalty(for hazard: JourneyHazard) -> Int {
