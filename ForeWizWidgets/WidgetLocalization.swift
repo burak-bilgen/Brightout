@@ -125,7 +125,7 @@ enum WidgetL10n {
         "w_wait": ["en": "Go at %@.", "tr": "%@ çık."],
         "w_wait_from": ["en": "Not great until then", "tr": "O saate kadar pek iyi değil"],
         "w_skip": ["en": "Stay in.", "tr": "İçeride kal."],
-        "w_skip_detail": ["en": "No good window soon", "tr": "Yakında iyi bir aralık yok"],
+        "w_skip_detail": ["en": "No good window soon", "tr": "Yakın saatlerde iyi bir aralık yok"],
         "w_signal_go": ["en": "GO", "tr": "ÇIK"],
         "w_signal_wait": ["en": "WAIT", "tr": "BEKLE"],
         "w_signal_skip": ["en": "SKIP", "tr": "KAL"],

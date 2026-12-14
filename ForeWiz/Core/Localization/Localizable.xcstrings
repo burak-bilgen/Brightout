@@ -636,7 +636,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Havayı Yenile"
+            "value": "Tahmini Yenile"
           }
         }
       }
@@ -1095,7 +1095,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Şunun için iyi"
+            "value": "Şunlar için uygun"
           }
         }
       }
@@ -1248,7 +1248,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hafif yağmur olur"
+            "value": "Hafif yağmurda olur"
           }
         }
       }
@@ -1265,7 +1265,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Şunun için iyi"
+            "value": "Şunlar için uygun"
           }
         }
       }
@@ -1299,7 +1299,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koşu ve tempolu yürüyüş"
+            "value": "Kısa ya da uzun koşular"
           }
         }
       }
@@ -1452,7 +1452,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biraz rüzgar olur"
+            "value": "Hafif rüzgarda olur"
           }
         }
       }
@@ -1537,7 +1537,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Havanın ne kadar boğucu olduğunu gösterir. Nem oranı tek başına bunu söylemez."
+            "value": "Havanın ne kadar yapış yapış hissettireceğini gösterir. Nem oranı tek başına bunu söylemez."
           }
         }
       }
@@ -1571,7 +1571,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ani rüzgar"
+            "value": "Sert esinti"
           }
         }
       }
@@ -1911,7 +1911,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabul edilebilir. Hassassan uzun eforları kısa tut."
+            "value": "Kabul edilebilir. Hassassan uzun ve yorucu aktiviteleri kısa tut."
           }
         }
       }
@@ -2676,7 +2676,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tahmin hatalı geldi. Tekrar denemek için aşağı çek."
+            "value": "Tahmin verisi bozuk geldi. Tekrar denemek için aşağı çek."
           }
         }
       }
@@ -2693,7 +2693,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yenilenemedi. Tekrar denerken son tahmini gösteriyoruz."
+            "value": "Güncellenemedi. Yeniden denerken son tahmin gösteriliyor."
           }
         }
       }
@@ -2897,7 +2897,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne oldu, ya da neyi görmek istersin?"
+            "value": "Ne oldu ya da ne görmek istersin?"
           }
         }
       }
@@ -3203,7 +3203,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugün dışarı çıktın mı? Nasıl hissettirdiğini söyle, yarınki öneri sana daha iyi uysun."
+            "value": "Bugün dışarı çıktın mı? Havayı nasıl buldun? Söylersen yarınki öneriler sana daha uygun olur."
           }
         }
       }
@@ -3220,7 +3220,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not aldık. Sonraki tahminler bunu hesaba katacak."
+            "value": "Not edildi. Sonraki öneriler buna göre ayarlanacak."
           }
         }
       }
@@ -3383,7 +3383,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Daha iyi plan"
+            "value": "Öneri"
           }
         }
       }
@@ -3417,7 +3417,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dışarıda az kal, yapabildiğini içeriye taşı."
+            "value": "Dışarıda az kal, planlarını mümkünse içeride yap."
           }
         }
       }
@@ -3621,7 +3621,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İçeride kal. Çıkman gerekirse tüm teni ört ve güzergâhını birine haber ver."
+            "value": "İçeride kal. Çıkman gerekirse tenini açıkta bırakma ve güzergâhını birine haber ver."
           }
         }
       }
@@ -3944,7 +3944,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yolculuk süresi Apple Haritalar'dan gelir. Sabit hızla gittiğini varsayarak birkaç kilometrede bir, oradan geçeceğin saatin tahminini okuyoruz. Tahmini olmayan noktalar öyle gösterilir, asla tahminle doldurulmaz."
+            "value": "Yolculuk süresi Apple Haritalar’dan alınır. Sabit hızla gittiğini varsayarak rotada birkaç kilometrede bir, o noktadan geçeceğin saatin tahminine bakıyoruz. Tahmini olmayan noktalar boş gösterilir, tahmin uydurulmaz."
           }
         }
       }
@@ -3978,7 +3978,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yol %@ sürüyor, yolda endişelenecek bir şey yok."
+            "value": "Yol %@ sürüyor, yolda hava sorun çıkarmayacak."
           }
         }
       }
@@ -4216,7 +4216,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biraz beklersen %1$@ büyük ölçüde geride kalıyor. Yol yine %2$@ sürüyor."
+            "value": "Biraz beklersen %1$@ çoğunlukla geride kalır. Yol yine %2$@ sürer."
           }
         }
       }
@@ -4556,7 +4556,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yol için tahmin yok."
+            "value": "Rota için tahmin yok."
           }
         }
       }
@@ -4573,7 +4573,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Şu an bu rota boyunca havayı okuyamadık."
+            "value": "Şu an bu rota için hava bilgisi alınamadı."
           }
         }
       }
@@ -4777,7 +4777,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mevcut konum"
+            "value": "Bulunduğun yer"
           }
         }
       }
@@ -5253,7 +5253,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tahminde iyi bir şey yok. Yapabildiğini içeriye taşı."
+            "value": "Bugün hava dışarısı için uygun değil. Planlarını mümkünse içeride yap."
           }
         }
       }
@@ -5270,7 +5270,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugün bir sürpriz yok. İstediğin saatte çık."
+            "value": "Bugün hava sorun çıkarmıyor. İstediğin saatte çık."
           }
         }
       }
@@ -5355,7 +5355,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugün içeride kalma günü"
+            "value": "Bugün içeride kalmak daha iyi"
           }
         }
       }
@@ -7021,7 +7021,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olur, ama harika değil"
+            "value": "Olur ama harika değil"
           }
         }
       }
@@ -7225,7 +7225,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rotan için önümüzdeki altı saatin çıkış saatlerini karşılaştırır, havaya yakalanmayacağın saati gösteririz."
+            "value": "Rotan için önümüzdeki altı saatteki çıkış saatlerini karşılaştırıp havaya yakalanmayacağın saati gösteriyoruz."
           }
         }
       }
@@ -7293,7 +7293,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çıkmadan önce bil."
+            "value": "Yola çıkmadan önce bil."
           }
         }
       }
@@ -8126,7 +8126,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nasıl hissettireceğini büyük ölçüde sıcaklık belirliyor."
+            "value": "Havanın nasıl hissettireceğini en çok sıcaklık belirliyor."
           }
         }
       }
@@ -8415,7 +8415,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soğuk hissettirecek"
+            "value": "Hava soğuk hissettirecek"
           }
         }
       }
@@ -8483,7 +8483,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hava ısınıyor. Şimdiden su içmeye başla ve öğle saatleri için gölge planla."
+            "value": "Hava ısınıyor. Şimdiden su içmeye başla, öğle saatlerinde gölgede kalmayı planla."
           }
         }
       }
@@ -8534,7 +8534,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Termometrenin gösterdiğinden daha sıcak hissettirecek. Kısa tut ve gölgede mola ver."
+            "value": "Termometrenin gösterdiğinden daha sıcak hissettirecek. Dışarıda kısa kal, gölgede mola ver."
           }
         }
       }
@@ -8749,13 +8749,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain is close"
+            "value": "Rain possible"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yağmur yakın"
+            "value": "Yağmur ihtimali"
           }
         }
       }
@@ -8766,13 +8766,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain in about %1$d minutes (%2$d%% chance). Head inside or grab an umbrella."
+            "value": "Rain possible in about %1$d minutes (%2$d%% chance). Keep an umbrella handy if you're out."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yaklaşık %1$d dakika içinde yağmur bekleniyor (ihtimal %%%2$d). İçeri gir ya da şemsiyeni al."
+            "value": "Yaklaşık %1$d dakika sonra yağmur ihtimali var (%%%2$d). Dışarıdaysan şemsiyeni yanına al."
           }
         }
       }
@@ -8925,7 +8925,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yağmur araya girebilir. Yedek bir saat ya da kapalı bir seçenek tut."
+            "value": "Yağmur araya girebilir. Yedek bir saat ya da kapalı bir mekân düşün."
           }
         }
       }
@@ -9061,7 +9061,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahatsızlık"
+            "value": "Konfor"
           }
         }
       }
@@ -9520,7 +9520,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ev ve iş aynı yer, yani ortada bir yolculuk yok."
+            "value": "Ev ve iş aynı yer, bu yüzden işe gidiş hesaplanamıyor."
           }
         }
       }
@@ -9928,7 +9928,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "tempoyu düşür, suyun yanında olsun."
+            "value": "tempoyu düşür, yanında su olsun."
           }
         }
       }
@@ -10370,7 +10370,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "güneş kremi sür, şapka tak, fırsat buldukça gölgeyi seç."
+            "value": "güneş kremi sür, şapka tak, fırsat buldukça gölgede dur."
           }
         }
       }
@@ -10625,7 +10625,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mecbursan en az kötü saat %@."
+            "value": "Mecbur kalırsan en uygun saat %@."
           }
         }
       }
@@ -10642,7 +10642,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Şu an %1$@. İyi aralık saat %2$@ civarında bitiyor."
+            "value": "Şu an %1$@. Sonra saat %2$@ civarına kadar iyi."
           }
         }
       }
