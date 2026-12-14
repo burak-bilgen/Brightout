@@ -111,8 +111,8 @@ struct SettingsView: View {
                                 linkRow(icon: "paperplane", title: L10n.text("feedback_sheet_title"), detail: L10n.text("settings_feedback_detail"), action: onFeedbackTap)
                                 Rectangle().fill(sky.rule).frame(height: 1)
                             }
-                            linkRow(icon: "hand.raised", title: L10n.text("settings_privacy_policy"), detail: "burak-bilgen.github.io/ForeWiz/privacy") {
-                                if let url = URL(string: "https://burak-bilgen.github.io/ForeWiz/privacy/") {
+                            linkRow(icon: "hand.raised", title: L10n.text("settings_privacy_policy"), detail: L10n.text("settings_privacy_detail")) {
+                                if let url = URL(string: "https://burak-bilgen.github.io/Brightout/privacy/") {
                                     UIApplication.shared.open(url)
                                 }
                             }

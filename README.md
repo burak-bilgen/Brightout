@@ -4,6 +4,8 @@
 
 An iOS weather app that answers the question you actually open a weather app for: should I go out, and when?
 
+[App Store](https://apps.apple.com/app/id6768601251) · [Support](https://burak-bilgen.github.io/Brightout/) · [Privacy](https://burak-bilgen.github.io/Brightout/privacy/)
+
 Brightout reads the WeatherKit forecast and turns it into a call for the day (go now, wait, or stay in), the hours that work for the things you do, and what to wear.
 
 ## Features
@@ -30,6 +32,8 @@ Everything else is free.
 
 ## Structure
 
+The app was called ForeWiz before it shipped as Brightout. Targets, folders and the bundle ID keep the old name.
+
 | Path | Contents |
 |---|---|
 | `ForeWiz/` | App: domain logic, data layer, SwiftUI presentation |
@@ -38,6 +42,8 @@ Everything else is free.
 | `ForeWizWidgets/`, `ForeWizLiveActivity/` | Extensions |
 | `ForeWizTests/`, `Packages/WizPathKit/Tests` | Tests |
 | `Configuration/ForeWiz.storekit` | Local StoreKit configuration for testing Plus |
+| `site/` | Support and privacy pages, published by `scripts/publish-site.sh` |
+| `docs/ASO.md` | App Store name, subtitle and keywords per locale |
 
 Scoring lives outside the UI and is tested directly. The journey engine has no UI and no networking of its own: routing and weather are passed in, so the tests run without either.
 

@@ -260,7 +260,7 @@ struct PaywallView: View {
                     }
                 }
                 Link(L10n.text("plus_terms"), destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                Link(L10n.text("settings_privacy_policy"), destination: URL(string: "https://burak-bilgen.github.io/ForeWiz/privacy/")!)
+                Link(L10n.text("settings_privacy_policy"), destination: URL(string: "https://burak-bilgen.github.io/Brightout/privacy/")!)
             }
             .font(PulseFonts.text(13, weight: 620))
             .foregroundStyle(sky.ink)

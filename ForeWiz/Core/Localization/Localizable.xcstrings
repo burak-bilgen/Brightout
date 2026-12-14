@@ -9440,6 +9440,23 @@
         }
       }
     },
+    "settings_privacy_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No ads, no tracking. What leaves your device, and why."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklam ve takip yok. Hangi veri nereye gidiyor, neden?"
+          }
+        }
+      }
+    },
     "settings_privacy_policy": {
       "extractionState": "manual",
       "localizations": {

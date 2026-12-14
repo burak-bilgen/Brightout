@@ -50,7 +50,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Brightout uses your location to get the forecast for where you are. It is sent only to Apple Weather for that, and never shared with anyone else.</string>
 	<key>NSPrivacyPolicyURL</key>
-	<string>https://burak-bilgen.github.io/ForeWiz/privacy/</string>
+	<string>https://burak-bilgen.github.io/Brightout/privacy/</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
