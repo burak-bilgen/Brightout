@@ -1,237 +1,231 @@
-import CoreLocation
-import MapKit
 import SwiftUI
 
+/// The list of places the forecast can follow. Current location first, saved places below.
 struct LocationPickerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.sky) private var sky
     @Binding var savedLocations: [SavedLocation]
     @Binding var selectedLocationID: String
     let onSelect: (SavedLocation) -> Void
     let onLocationsChanged: ([SavedLocation]) -> Void
 
     @State private var showAddLocation = false
-    @State private var editMode: EditMode = .inactive
+    @State private var isEditing = false
     @State private var appears = false
+
+    private var current: SavedLocation? {
+        savedLocations.first { $0.id == SavedLocation.currentLocation.id }
+    }
+
+    private var others: [SavedLocation] {
+        savedLocations.filter { $0.id != SavedLocation.currentLocation.id }
+    }
 
     var body: some View {
         ZStack {
-            AnimatedOrbBackground(
-                primary: Color(red: 0.25, green: 0.48, blue: 0.92),
-                secondary: Color(red: 0.15, green: 0.32, blue: 0.75),
-                tertiary: Color(red: 0.40, green: 0.65, blue: 1.0)
-            )
-            .ignoresSafeArea()
+            PulseBackground()
 
-            VStack(spacing: 0) {
-                navBar
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 22) {
+                    header
+                        .pulseReveal(0, active: appears)
 
-                if savedLocations.isEmpty {
-                    emptyState
-                } else {
-                    locationList
+                    if let current {
+                        PulseCard {
+                            row(current, isCurrent: true)
+                        }
+                        .pulseReveal(1, active: appears)
+                    }
+
+                    if !others.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            PulseSectionHeader(index: 1, title: L10n.text("location_picker_saved"))
+                            PulseCard {
+                                VStack(spacing: 0) {
+                                    ForEach(Array(others.enumerated()), id: \.element.id) { index, location in
+                                        row(location, isCurrent: false)
+                                            .transition(.asymmetric(
+                                                insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                removal: .scale(scale: 0.9).combined(with: .opacity)
+                                            ))
+                                        if index < others.count - 1 {
+                                            Rectangle().fill(sky.rule).frame(height: 1)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .pulseReveal(2, active: appears)
+                    } else if current == nil {
+                        emptyState
+                            .pulseReveal(1, active: appears)
+                    }
+
+                    addButton
+                        .pulseReveal(3, active: appears)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 20)
+                .padding(.bottom, 40)
             }
         }
-        .navigationBarHidden(true)
         .onAppear { appears = true }
-        .environment(\.editMode, $editMode)
         .sheet(isPresented: $showAddLocation) {
             ModernAddLocationView { location in
-                savedLocations.append(location)
+                withAnimation(PulseMotion.settle) {
+                    savedLocations.append(location)
+                }
                 onLocationsChanged(savedLocations)
             }
+            .darkSurface()
         }
     }
 
-    private var navBar: some View {
-        HStack(spacing: 8) {
+    // MARK: Header
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(L10n.text("location_picker_title"))
+                .font(PulseType.display(30))
+                .foregroundStyle(sky.ink)
+            Spacer()
+            if !others.isEmpty {
+                Button {
+                    HapticEngine.shared.light()
+                    withAnimation(PulseMotion.snappy) { isEditing.toggle() }
+                } label: {
+                    Text(isEditing ? L10n.text("location_picker_done") : L10n.text("location_picker_edit"))
+                        .font(PulseType.bodyStrong)
+                        .foregroundStyle(sky.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(sky.leaf, in: Capsule())
+                        .overlay(Capsule().strokeBorder(sky.rule, lineWidth: 1))
+                }
+                .buttonStyle(PulsePressStyle())
+            }
             Button {
                 HapticEngine.shared.light()
                 dismiss()
             } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 24))
-                    .foregroundStyle(Color.white.opacity(0.4))
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(sky.paper)
+                    .frame(width: 36, height: 36)
+                    .background(sky.sun, in: Circle())
+            }
+            .buttonStyle(PulsePressStyle())
+            .accessibilityLabel(L10n.text("settings_done"))
+        }
+    }
+
+    // MARK: Rows
+
+    private func row(_ location: SavedLocation, isCurrent: Bool) -> some View {
+        let isSelected = location.id == selectedLocationID
+        return HStack(spacing: 14) {
+            if isEditing && !isCurrent {
+                Button {
+                    deleteLocation(location)
+                } label: {
+                    Image(systemName: "minus")
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(sky.paper)
+                        .frame(width: 26, height: 26)
+                        .background(sky.skip, in: Circle())
+                }
+                .buttonStyle(PulsePressStyle())
+                .transition(.scale.combined(with: .opacity))
+                .accessibilityLabel(L10n.text("location_delete"))
             }
 
-            Spacer()
+            Image(systemName: isCurrent ? "location.fill" : "mappin")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(isCurrent ? sky.paper : sky.ink)
+                .frame(width: 34, height: 34)
+                .background(isCurrent ? sky.sun : sky.leaf, in: Circle())
 
-            Text(L10n.text("location_picker_title"))
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.white)
-
-            Spacer()
-
-            HStack(spacing: 12) {
-                Button {
-                    showAddLocation = true
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(Color(red: 0.4, green: 0.72, blue: 1.0))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(location.name)
+                    .font(PulseType.bodyStrong)
+                    .foregroundStyle(sky.ink)
+                    .lineLimit(1)
+                let detail = isCurrent ? L10n.text("location_currently_selected") : location.address
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(PulseType.caption)
+                        .foregroundStyle(sky.inkSoft)
+                        .lineLimit(1)
                 }
+            }
 
-                if savedLocations.count > 1 {
-                    Button {
-                        withAnimation(AppTheme.cardSpring) {
-                            editMode = editMode == .active ? .inactive : .active
-                        }
-                    } label: {
-                        Text(editMode == .active ? L10n.text("location_picker_done") : L10n.text("location_picker_edit"))
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(Color(red: 0.4, green: 0.72, blue: 1.0))
-                    }
+            Spacer(minLength: 8)
+
+            if isSelected {
+                Circle()
+                    .fill(sky.sun)
+                    .frame(width: 10, height: 10)
+                    .shadow(color: sky.sun.opacity(0.9), radius: 6)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(.vertical, isCurrent ? 2 : 12)
+        .contentShape(Rectangle())
+        .onTapGesture { selectLocation(location) }
+        .contextMenu {
+            if !isCurrent {
+                Button(role: .destructive) { deleteLocation(location) } label: {
+                    Label(L10n.text("location_delete"), systemImage: "trash")
                 }
             }
         }
-        .padding(.vertical, 12)
-        .opacity(appears ? 1 : 0)
-        .offset(y: appears ? 0 : -10)
-        .animation(AppTheme.defaultEaseOut, value: appears)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var addButton: some View {
+        Button {
+            HapticEngine.shared.light()
+            showAddLocation = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(sky.paper)
+                    .frame(width: 34, height: 34)
+                    .background(sky.ink, in: Circle())
+                Text(others.isEmpty ? L10n.text("location_picker_add_first") : L10n.text("location_picker_add_button"))
+                    .font(PulseType.bodyStrong)
+                    .foregroundStyle(sky.ink)
+                Spacer()
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(sky.ink.opacity(0.22), style: StrokeStyle(lineWidth: 1.5, dash: [5, 6]))
+            )
+        }
+        .buttonStyle(PulsePressStyle())
     }
 
     private var emptyState: some View {
-        VStack(spacing: 20) {
-            Spacer()
-
-            ZStack {
-                Circle()
-                    .fill(Color.white.opacity(0.05))
-                    .frame(width: 100, height: 100)
-                Circle()
-                    .fill(Color.white.opacity(0.08))
-                    .frame(width: 72, height: 72)
-                Image(systemName: "mappin.slash")
-                    .font(.system(size: 32))
-                    .foregroundStyle(Color.white.opacity(0.3))
-            }
-            .scaleEffect(appears ? 1 : 0.6)
-            .animation(AppTheme.sheetSpring.delay(AppTheme.defaultDelay), value: appears)
-
+        VStack(alignment: .leading, spacing: 8) {
             Text(L10n.text("location_picker_empty"))
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(.white)
-
+                .font(PulseType.title())
+                .foregroundStyle(sky.ink)
             Text(L10n.text("location_picker_empty_hint"))
-                .font(.system(size: 14))
-                .foregroundStyle(Color.white.opacity(0.45))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
-            Button {
-                showAddLocation = true
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text(L10n.text("location_picker_add_first"))
-                        .font(.system(size: 15, weight: .semibold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 14)
-                .background(
-                    LinearGradient(
-                        colors: [Color(red: 0.2, green: 0.5, blue: 1.0), Color(red: 0.15, green: 0.4, blue: 0.9)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                )
-            }
-            .buttonStyle(.fullTapArea)
-            .opacity(appears ? 1 : 0)
-            .animation(AppTheme.slowEaseOut.delay(AppTheme.defaultDelay + 0.17), value: appears)
-
-            Spacer()
+                .font(PulseType.body)
+                .foregroundStyle(sky.inkSoft)
         }
+        .padding(.vertical, 12)
     }
 
-    private var locationList: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 10) {
-
-                if let current = savedLocations.first(where: { $0.id == "current-location" }) {
-                    CurrentLocationCard(
-                        location: current,
-                        isSelected: current.id == selectedLocationID,
-                        onTap: { selectLocation(current) }
-                    )
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                }
-
-                let others = savedLocations.filter { $0.id != "current-location" }
-                if !others.isEmpty {
-                    if savedLocations.contains(where: { $0.id == "current-location" }) {
-                        HStack(spacing: 8) {
-                            Rectangle()
-                                .fill(Color.white.opacity(0.1))
-                                .frame(height: 1)
-                            Text(L10n.text("location_picker_saved"))
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.35))
-                                .textCase(.uppercase)
-                            Rectangle()
-                                .fill(Color.white.opacity(0.1))
-                                .frame(height: 1)
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 4)
-                    }
-
-                    ForEach(others) { location in
-                        LocationCard(
-                            location: location,
-                            isSelected: location.id == selectedLocationID,
-                            isEditing: editMode == .active,
-                            onTap: { selectLocation(location) },
-                            onDelete: { deleteLocation(location) }
-                        )
-                        .padding(.horizontal, 16)
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .move(edge: .trailing)).animation(AppTheme.cardSpring),
-                            removal: .opacity.combined(with: .scale(scale: 0.9))
-                        ))
-                    }
-                }
-
-                Button {
-                    showAddLocation = true
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 18))
-                        Text(L10n.text("location_picker_add_button"))
-                            .font(.system(size: 15, weight: .semibold))
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Color.white.opacity(0.3))
-                    }
-                    .foregroundStyle(Color(red: 0.4, green: 0.72, blue: 1.0))
-                    .padding(16)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.white.opacity(0.06), lineWidth: 1)
-                    )
-                }
-                .buttonStyle(.fullTapArea)
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-
-                Spacer().frame(height: 24)
-            }
-        }
-    }
+    // MARK: Actions
 
     private func selectLocation(_ location: SavedLocation) {
-        guard editMode == .inactive else { return }
+        guard !isEditing else { return }
         HapticEngine.shared.light()
-        withAnimation(AppTheme.pressSpring) {
+        withAnimation(PulseMotion.snappy) {
             selectedLocationID = location.id
         }
         onSelect(location)
@@ -239,38 +233,15 @@ struct LocationPickerView: View {
     }
 
     private func deleteLocation(_ location: SavedLocation) {
-        guard location.id != "current-location" else { return }
-        withAnimation {
+        guard location.id != SavedLocation.currentLocation.id else { return }
+        withAnimation(PulseMotion.settle) {
             savedLocations.removeAll { $0.id == location.id }
             if selectedLocationID == location.id {
                 selectedLocationID = SavedLocation.currentLocation.id
             }
+            if others.isEmpty { isEditing = false }
         }
         onLocationsChanged(savedLocations)
         HapticEngine.shared.medium()
     }
 }
-
-#if DEBUG
-#Preview("With locations") {
-    LocationPickerView(
-        savedLocations: .constant([
-            .currentLocation,
-            SavedLocation(name: "İstanbul", latitude: 41.0082, longitude: 28.9784, address: "İstanbul, Turkey"),
-            SavedLocation(name: "London", latitude: 51.5074, longitude: -0.1278, address: "London, United Kingdom")
-        ]),
-        selectedLocationID: .constant("current-location"),
-        onSelect: { _ in },
-        onLocationsChanged: { _ in }
-    )
-}
-
-#Preview("Empty") {
-    LocationPickerView(
-        savedLocations: .constant([]),
-        selectedLocationID: .constant("current-location"),
-        onSelect: { _ in },
-        onLocationsChanged: { _ in }
-    )
-}
-#endif

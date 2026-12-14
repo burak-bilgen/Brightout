@@ -1,32 +1,59 @@
 # ForeWiz
 
-<img src="ForeWiz/Assets.xcassets/AppIcon.appiconset/256.png" width="96" alt="ForeWiz icon">
+<img src="docs/icon.png" width="96" alt="ForeWiz icon">
 
-An iOS app that turns WeatherKit forecasts into practical suggestions: when to head out, what to wear and which route has the better weather.
+An iOS weather app that answers the question you actually open a weather app for: should I go out, and when?
+
+ForeWiz reads the WeatherKit forecast and turns it into a call for the day (go now, wait, or stay in), the hours that work for the things you do, and what to wear.
 
 ## Features
 
-- Hour-by-hour scoring for outdoor activities
-- Clothing suggestions and risk warnings (heat, UV, rain, wind, storm, cold)
-- Weather-related comfort estimates, such as sleep or joint discomfort. These are heuristics, not medical advice.
-- WizPath: MapKit routes with weather along the way and departure-time comparison
-- Widgets, Live Activity and Siri shortcuts
-- English and Turkish
+- **Today's call.** Go, wait or skip, with the good window spelled out. Every hour of the next day is scored and shown as a dot ribbon you can scrub.
+- **The next hour.** "Rain in 14 min, about 27 min of it", from WeatherKit's minute forecast where it's available. Plus how today compares with yesterday.
+- **What to wear**, based on how it will feel rather than the raw temperature.
+- **Your activities.** The best hour for running, cycling, a picnic and so on.
+- **Learns you.** A one-tap "too hot / too cold" answer shifts future advice.
+- **The air.** Dew point, pressure trend, gusts, visibility, cloud cover, daylight and moon phase.
+- **Journeys.** Weather along an Apple Maps route, sampled by distance at the time you'd pass each point. Hazards (storm, ice, heavy rain, wind, fog, heat, darkness) depend on how you travel.
+- **Widgets** for the Home and Lock Screen, a morning notification, Siri shortcuts.
+- English and Turkish.
+
+### ForeWiz Plus
+
+An optional subscription (monthly or yearly; there is no lifetime plan) adds:
+
+- **When to leave:** the next six hours of departure times, compared
+- **Trips on the Lock Screen** as a Live Activity
+- **Daily commute** between home and work, on the Today page and in the morning notification
+
+Everything else is free.
 
 ## Structure
 
 | Path | Contents |
 |---|---|
-| `ForeWiz/` | App: domain logic, data and SwiftUI presentation |
-| `Packages/WizPathKit` | Route planning package |
+| `ForeWiz/` | App: domain logic, data layer, SwiftUI presentation |
+| `ForeWiz/Core/DesignSystem/Pulse` | Design system: palette, type, motion, components |
+| `Packages/WizPathKit` | Journey engine: route sampling, hazard scoring, departure advice |
 | `ForeWizWidgets/`, `ForeWizLiveActivity/` | Extensions |
-| `ForeWizTests/`, `ForeWizUITests/` | Tests |
+| `ForeWizTests/`, `Packages/WizPathKit/Tests` | Tests |
+| `Configuration/ForeWiz.storekit` | Local StoreKit configuration for testing Plus |
 
-Scoring and planning logic is kept separate from the interface so it can be tested directly.
+Scoring lives outside the UI and is tested directly. The journey engine has no UI and no networking of its own: routing and weather are passed in, so the tests run without either.
 
 ## Running it
 
-Requires iOS 17 or later and an Apple Developer account with the WeatherKit capability. Open `ForeWiz.xcodeproj`, set your team, then run.
+Needs Xcode 26 or later, iOS 17 or later, and an Apple Developer account with the WeatherKit capability. Open `ForeWiz.xcodeproj`, set your team, and run. The simulator uses built-in sample weather.
+
+To test Plus, run from Xcode: the scheme uses `Configuration/ForeWiz.storekit`.
+
+```bash
+xcodebuild test -project ForeWiz.xcodeproj -scheme ForeWiz -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+## Privacy
+
+No ads, no analytics, no accounts. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

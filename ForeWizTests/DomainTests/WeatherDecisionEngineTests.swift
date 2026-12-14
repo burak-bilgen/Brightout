@@ -33,9 +33,12 @@ struct WeatherDecisionEngineTests {
         #expect(heatWindow.map { calendar.component(.hour, from: $0.window.start) } == 12)
         #expect(heatWindow.map { calendar.component(.hour, from: $0.window.end) } == 16)
 
-        let goingOutWindow = recommendation.bestActivityWindows.first { $0.activityType == .goingOutside }
-        let goingOutStartHour = goingOutWindow.map { calendar.component(.hour, from: $0.bestWindow.start) }
-        #expect(goingOutStartHour.map { $0 < 12 || $0 >= 16 } == true)
+        // No suggested window may start inside the 12:00–16:00 heat.
+        #expect(!recommendation.bestActivityWindows.isEmpty)
+        for window in recommendation.bestActivityWindows {
+            let start = calendar.component(.hour, from: window.bestWindow.start)
+            #expect(start < 12 || start >= 16, "\(window.activityType) starts at \(start):00, inside the heat")
+        }
     }
 
     @Test func rainyDayProducesRainRiskAndUmbrellaSuggestion() {

@@ -1,21 +1,20 @@
 import OSLog
 import SwiftData
 import SwiftUI
-import WizPathKit
 
 @main
 struct ForeWizApp: App {
     private let modelContainer: ModelContainer
     @State private var coordinator: AppCoordinator?
     @State private var deepLinkHandler = DeepLinkHandler()
+    @State private var plusStore = PlusStore()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
     init() {
         modelContainer = Self.makeModelContainer()
         BackgroundRefreshManager.shared.registerTasks()
-
-        WizPathKitL10n.provider = ForeWizL10nProvider()
+        PulseFonts.registerIfNeeded()
 
     }
 
@@ -93,6 +92,7 @@ struct ForeWizApp: App {
                         .task { initializeCoordinator() }
                 }
             }
+            .environment(plusStore)
             .onOpenURL { url in
                 deepLinkHandler.handle(url)
             }
@@ -105,7 +105,6 @@ struct ForeWizApp: App {
             .onChange(of: scenePhase) { _, phase in
                 handleScenePhaseChange(phase)
             }
-            .preferredColorScheme(.dark)
             .buttonStyle(.fullTapArea)
         }
     }

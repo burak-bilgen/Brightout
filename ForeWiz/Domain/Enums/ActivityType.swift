@@ -15,7 +15,11 @@ enum ActivityType: String, Codable, Hashable, Sendable, CaseIterable {
     case swimming
 
     var localizedTitle: String {
-        "activity_\(rawValue)"
+        switch self {
+        case .goingOutside: L10n.text("activity_going_outside")
+        case .outdoorDining: L10n.text("activity_outdoor_dining")
+        default: L10n.text("activity_\(rawValue)")
+        }
     }
 
     var iconName: String {

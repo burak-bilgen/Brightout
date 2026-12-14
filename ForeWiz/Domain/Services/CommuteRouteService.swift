@@ -1,249 +1,182 @@
 import Foundation
-import CoreLocation
+import WizPathKit
 
-enum TravelMode: String, CaseIterable, Sendable {
-    case car
-    case walking
-    case cycling
-    case transit
-
-    var averageSpeedKph: Double {
-        switch self {
-        case .car: return 40
-        case .walking: return 5
-        case .cycling: return 15
-        case .transit: return 25
-        }
-    }
-
-    var isWindSensitive: Bool {
-        switch self {
-        case .car, .transit: return false
-        case .walking: return false
-        case .cycling: return true
-        }
-    }
-
-    var localizedKey: String {
-        switch self {
-        case .car: return "travel_mode_car"
-        case .walking: return "travel_mode_walking"
-        case .cycling: return "travel_mode_cycling"
-        case .transit: return "travel_mode_transit"
-        }
-    }
-
-    var iconName: String {
-        switch self {
-        case .car: return "car.fill"
-        case .walking: return "figure.walk"
-        case .cycling: return "bicycle"
-        case .transit: return "bus.fill"
-        }
-    }
-}
-
-struct CommuteRoute: Equatable, Sendable {
-    var origin: SavedLocation
-    var destination: SavedLocation
-    var distanceKm: Double
-    var estimatedDurationMinutes: Int
-    var mode: TravelMode
-    var weatherHazards: [String]
-}
-
-struct CommuteWeatherImpact: Equatable, Sendable {
-    var overallScore: Int
-    var hazardWarnings: [String]
-    var bestDepartureWindow: String?
-}
-
+/// Today's commute, judged on the real route and the forecast along it.
+/// Morning: home to work. From 13:00: work to home.
 struct CommuteBriefing: Equatable, Sendable {
-    var summary: String
-    var weatherAtOrigin: String
-    var weatherAtDestination: String
-    var routeHazards: [String]
-    var recommendation: String
+    let originName: String
+    let destinationName: String
+    let mode: TravelMode
+    let advice: JourneyAdvice
+    let travelMinutes: Int
+    /// Hazards for leaving now, worst first.
+    let hazards: [JourneyHazard]
+    let score: Int?
+
+    var headline: String { JourneyText.headline(for: advice) }
+    var detail: String { JourneyText.detail(advice: advice, hazards: hazards, travelMinutes: travelMinutes, mode: mode) }
 }
 
-enum CommuteRouteError: LocalizedError {
-    case homeNotSet
-    case workNotSet
-    case originNotHomeOrWork
-    case destinationNotHomeOrWork
+protocol CommuteRouteService: Sendable {
+    func commuteBriefing(home: SavedLocation, work: SavedLocation, mode: TravelMode, now: Date) async -> CommuteBriefing?
+}
 
-    var errorDescription: String? {
-        switch self {
-        case .homeNotSet: return "Home location is not set."
-        case .workNotSet: return "Work location is not set."
-        case .originNotHomeOrWork: return "Origin must be a home or work location."
-        case .destinationNotHomeOrWork: return "Destination must be a home or work location."
-        }
+extension CommuteRouteService {
+    func commuteBriefing(home: SavedLocation, work: SavedLocation, mode: TravelMode) async -> CommuteBriefing? {
+        await commuteBriefing(home: home, work: work, mode: mode, now: .now)
     }
-}
-
-protocol CommuteRouteService {
-    func calculateCommute(from origin: SavedLocation, to destination: SavedLocation, mode: TravelMode) async throws -> CommuteRoute
-    func weatherImpact(on route: CommuteRoute) async -> CommuteWeatherImpact
-    func commuteBriefing(home: SavedLocation, work: SavedLocation, mode: TravelMode) async -> CommuteBriefing
 }
 
 struct DefaultCommuteRouteService: CommuteRouteService {
-    let weatherRepository: WeatherRepository?
-    private let mapper = WeatherPresentationMapper()
+    private let planner: JourneyPlanner
 
-    init(weatherRepository: WeatherRepository? = nil) {
-        self.weatherRepository = weatherRepository
+    init(planner: JourneyPlanner = JourneyServices.planner) {
+        self.planner = planner
     }
 
-    private let haversineDistance: (SavedLocation, SavedLocation) -> Double = { origin, destination in
-        let lat1 = origin.latitude * .pi / 180
-        let lon1 = origin.longitude * .pi / 180
-        let lat2 = destination.latitude * .pi / 180
-        let lon2 = destination.longitude * .pi / 180
-        let dlat = lat2 - lat1
-        let dlon = lon2 - lon1
-        let a = sin(dlat / 2) * sin(dlat / 2) + cos(lat1) * cos(lat2) * sin(dlon / 2) * sin(dlon / 2)
-        let c = 2 * atan2(sqrt(a), sqrt(1 - a))
-        return 6371 * c
-    }
+    func commuteBriefing(home: SavedLocation, work: SavedLocation, mode: TravelMode, now: Date) async -> CommuteBriefing? {
+        guard home.latitude != work.latitude || home.longitude != work.longitude else { return nil }
 
-    func calculateCommute(from origin: SavedLocation, to destination: SavedLocation, mode: TravelMode) async throws -> CommuteRoute {
-        let distanceKm = haversineDistance(origin, destination)
-        let estimatedDurationMinutes = max(1, Int((distanceKm / mode.averageSpeedKph) * 60))
-        let weatherHazards: [String] = []
+        let towardWork = Calendar.current.component(.hour, from: now) < 13
+        let (origin, destination) = towardWork ? (home, work) : (work, home)
+        let key = "\(origin.latitude),\(origin.longitude)>\(destination.latitude),\(destination.longitude)|\(mode.rawValue)"
 
-        return CommuteRoute(
-            origin: origin,
-            destination: destination,
-            distanceKm: distanceKm,
-            estimatedDurationMinutes: estimatedDurationMinutes,
+        if let cached = await CommuteCache.shared.value(for: key, now: now) {
+            return cached
+        }
+
+        guard let plan = try? await planner.plan(
+            from: JourneyCoordinate(latitude: origin.latitude, longitude: origin.longitude),
+            to: JourneyCoordinate(latitude: destination.latitude, longitude: destination.longitude),
             mode: mode,
-            weatherHazards: weatherHazards
+            now: now
+        ), let best = plan.routes.first else {
+            return nil
+        }
+
+        let briefing = CommuteBriefing(
+            originName: origin.name,
+            destinationName: destination.name,
+            mode: mode,
+            advice: best.advice,
+            travelMinutes: Int((best.route.expectedTravelTime / 60).rounded()),
+            hazards: best.now.hazards,
+            score: best.now.score
         )
+        await CommuteCache.shared.store(briefing, for: key, now: now)
+        return briefing
+    }
+}
+
+/// Half an hour is plenty: forecasts update hourly and commutes don't move.
+private actor CommuteCache {
+    static let shared = CommuteCache()
+    private var entries: [String: (briefing: CommuteBriefing, at: Date)] = [:]
+
+    func value(for key: String, now: Date) -> CommuteBriefing? {
+        guard let entry = entries[key], now.timeIntervalSince(entry.at) < 30 * 60 else { return nil }
+        return entry.briefing
     }
 
-    func weatherImpact(on route: CommuteRoute) async -> CommuteWeatherImpact {
-        var hazards: [String] = []
-        var score = 100
+    func store(_ briefing: CommuteBriefing, for key: String, now: Date) {
+        entries[key] = (briefing, now)
+    }
+}
 
-        if route.distanceKm > 50 {
-            let distStr = String(format: "%.1f km", route.distanceKm)
-            hazards.append(L10n.formatted("commute_hazard_long", distStr))
-            score -= 10
+/// The app-wide planner. The dependency container swaps in the simulator mock at launch.
+enum JourneyServices {
+    nonisolated(unsafe) static var planner = JourneyPlanner(weather: WeatherKitJourneyWeatherSource())
+}
+
+/// One place for how the journey engine's answers are put into words.
+enum JourneyText {
+    static func headline(for advice: JourneyAdvice) -> String {
+        switch advice {
+        case .goNow: L10n.text("journey_go_now")
+        case .leaveAt(let date, _): L10n.formatted("journey_leave_at", time(date))
+        case .rough: L10n.text("journey_rough")
+        case .unknown: L10n.text("journey_unknown")
         }
-
-        if route.mode.isWindSensitive {
-            hazards.append(L10n.text("commute_hazard_wind"))
-            score -= 15
-        }
-
-        let bestWindow: String? = route.mode == .cycling || route.mode == .walking
-            ? L10n.text("commute_best_window")
-            : nil
-
-        return CommuteWeatherImpact(
-            overallScore: max(0, score),
-            hazardWarnings: hazards,
-            bestDepartureWindow: bestWindow
-        )
     }
 
-    func commuteBriefing(home: SavedLocation, work: SavedLocation, mode: TravelMode) async -> CommuteBriefing {
-
-        let calendar = Calendar.current
-        if calendar.isDateInWeekend(Date()) {
-            return CommuteBriefing(
-                summary: L10n.text("commute_weekend"),
-                weatherAtOrigin: "-",
-                weatherAtDestination: "-",
-                routeHazards: [],
-                recommendation: L10n.text("commute_weekend_rec")
-            )
+    static func detail(advice: JourneyAdvice, hazards: [JourneyHazard], travelMinutes: Int, mode: TravelMode) -> String {
+        let duration = durationText(minutes: travelMinutes)
+        switch advice {
+        case .goNow:
+            if let first = hazards.first {
+                return L10n.formatted("journey_go_now_with", duration, hazardTitle(first.kind).lowercased(with: L10n.locale))
+            }
+            return L10n.formatted("journey_go_now_clear", duration)
+        case .leaveAt:
+            if let first = hazards.first {
+                return L10n.formatted("journey_leave_at_detail", hazardTitle(first.kind).lowercased(with: L10n.locale), duration)
+            }
+            return L10n.formatted("journey_leave_at_plain", duration)
+        case .rough:
+            let names = hazards.prefix(2).map { hazardTitle($0.kind).lowercased(with: L10n.locale) }.joined(separator: L10n.text("journey_and"))
+            return L10n.formatted("journey_rough_detail", names)
+        case .unknown:
+            return L10n.text("journey_unknown_detail")
         }
+    }
 
-        let isSameLocation = home.latitude == work.latitude && home.longitude == work.longitude
+    static func hazardTitle(_ kind: HazardKind) -> String {
+        L10n.text("journey_hazard_\(kind.rawValue)")
+    }
 
-        if isSameLocation {
-            return CommuteBriefing(
-                summary: L10n.text("commute_same_location"),
-                weatherAtOrigin: "N/A",
-                weatherAtDestination: "N/A",
-                routeHazards: [],
-                recommendation: L10n.text("commute_same_location")
-            )
+    static func hazardSymbol(_ kind: HazardKind) -> String {
+        switch kind {
+        case .storm: "cloud.bolt.fill"
+        case .ice: "snowflake.circle.fill"
+        case .snow: "snowflake"
+        case .heavyRain: "cloud.heavyrain.fill"
+        case .rain: "cloud.rain.fill"
+        case .wind: "wind"
+        case .fog: "cloud.fog.fill"
+        case .heat: "thermometer.sun.fill"
+        case .cold: "thermometer.snowflake"
+        case .dark: "moon.fill"
         }
+    }
 
-        let route = try? await calculateCommute(from: home, to: work, mode: mode)
-        let impact: CommuteWeatherImpact
-        if let route = route {
-            impact = await weatherImpact(on: route)
+    static func modeTitle(_ mode: TravelMode) -> String {
+        L10n.text("travel_mode_\(mode.rawValue)")
+    }
+
+    static func durationText(minutes: Int) -> String {
+        minutes < 60
+            ? L10n.formatted("journey_minutes", String(minutes))
+            : L10n.formatted("journey_hours_minutes", String(minutes / 60), String(format: "%02d", minutes % 60))
+    }
+
+    static func distanceText(meters: Double) -> String {
+        let formatter = MeasurementFormatter()
+        formatter.locale = L10n.locale
+        formatter.unitOptions = .providedUnit
+        let measurement: Measurement<UnitLength>
+        if UnitSystem.current == .imperial {
+            let miles = meters / 1609.344
+            measurement = miles < 0.2 ? Measurement(value: meters * 3.28084, unit: .feet) : Measurement(value: miles, unit: .miles)
         } else {
-            impact = CommuteWeatherImpact(overallScore: 50, hazardWarnings: [L10n.text("commute_hazard_unable")], bestDepartureWindow: nil)
+            measurement = meters < 1000 ? Measurement(value: meters, unit: .meters) : Measurement(value: meters / 1000, unit: .kilometers)
         }
+        formatter.numberFormatter.maximumFractionDigits = measurement.value < 10 && measurement.unit != .meters && measurement.unit != .feet ? 1 : 0
+        return formatter.string(from: measurement)
+    }
 
-        let distanceStr = route.map { String(format: "%.1f km", $0.distanceKm) } ?? "? km"
-        let durationCompact = route.map { L10n.formatted("departure_min_format", $0.estimatedDurationMinutes) } ?? "?"
+    static func time(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
+    }
 
-        let summary: String = {
-            if impact.overallScore >= 80 {
-                return L10n.formatted("commute_summary_good", distanceStr, durationCompact)
-            } else if impact.overallScore >= 50 {
-                return L10n.formatted("commute_summary_moderate", distanceStr, durationCompact)
-            } else {
-                return L10n.formatted("commute_summary_poor", distanceStr, durationCompact)
-            }
-        }()
-
-        let recommendation: String = {
-            if impact.overallScore >= 80 {
-                return L10n.text("commute_rec_optimal")
-            } else if impact.overallScore >= 50 {
-                if let window = impact.bestDepartureWindow {
-                    return L10n.formatted("commute_rec_caution", window.lowercased())
-                }
-                return L10n.text("commute_rec_extra_time")
-            } else {
-                return L10n.text("commute_rec_alternative")
-            }
-        }()
-
-        let weatherQualifier = impact.overallScore >= 60
-            ? L10n.text("commute_weather_favorable")
-            : L10n.text("commute_weather_suboptimal")
-
-        let originWeather: String
-        let destinationWeather: String
-        if let repo = weatherRepository {
-            let originLoc = LocationCoordinate(latitude: home.latitude, longitude: home.longitude)
-            let destLoc = LocationCoordinate(latitude: work.latitude, longitude: work.longitude)
-            let originSnapshot = try? await repo.fetchWeather(for: originLoc)
-            let destinationSnapshot = try? await repo.fetchWeather(for: destLoc)
-            if let origin = originSnapshot {
-                let temp = mapper.temperatureText(origin.current.temperatureCelsius, unitSystem: .metric)
-                let cond = mapper.conditionText(for: origin.current.conditionCode)
-                originWeather = "\(temp), \(cond)"
-            } else {
-                originWeather = weatherQualifier
-            }
-            if let dest = destinationSnapshot {
-                let temp = mapper.temperatureText(dest.current.temperatureCelsius, unitSystem: .metric)
-                let cond = mapper.conditionText(for: dest.current.conditionCode)
-                destinationWeather = "\(temp), \(cond)"
-            } else {
-                destinationWeather = weatherQualifier
-            }
-        } else {
-            originWeather = weatherQualifier
-            destinationWeather = weatherQualifier
+    /// "go", "wait" or "skip", matching the home page signal colours.
+    static func signal(for advice: JourneyAdvice, score: Int?) -> String {
+        switch advice {
+        case .goNow: (score ?? 100) >= 70 ? "go" : "wait"
+        case .leaveAt: "wait"
+        case .rough: "skip"
+        case .unknown: "wait"
         }
-
-        return CommuteBriefing(
-            summary: summary,
-            weatherAtOrigin: originWeather,
-            weatherAtDestination: destinationWeather,
-            routeHazards: impact.hazardWarnings,
-            recommendation: recommendation
-        )
     }
 }

@@ -5,6 +5,7 @@ final class HomeViewStateFactory {
     private let dateProvider: DateProvider
     let activityWindowScoringEngine: ActivityWindowScoringEngine
     private let mapper: WeatherPresentationMapper
+    private let yesterday = YesterdayComparison()
 
     init(
         dateProvider: DateProvider = SystemDateProvider(),
@@ -30,12 +31,26 @@ final class HomeViewStateFactory {
             lastUpdatedText: lastUpdatedText(for: result.weatherFetchedAt),
             isUsingCachedWeather: result.isUsingCachedWeather,
             warningMessage: result.warningMessage,
-            attribution: result.attribution
+            attribution: result.attribution,
+            atmosphere: makeAtmosphere(from: result.currentWeather, today: result.dailyPoints.first, unitSystem: unitSystem),
+            nowcast: Nowcast.make(minutes: result.minutePoints, now: dateProvider.now),
+            yesterdayText: yesterdayText(for: result)
         )
     }
 }
 
 private extension HomeViewStateFactory {
+    func yesterdayText(for result: HomeRecommendationResult) -> String? {
+        guard let today = result.dailyPoints.first, let place = result.usedLocation else { return nil }
+        let difference = yesterday.record(
+            todayHigh: today.highTemperatureCelsius,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            now: dateProvider.now
+        )
+        return YesterdayComparison.text(for: difference)
+    }
+
     func makeAssistantState(from result: HomeRecommendationResult) -> HomeAssistantViewState {
         let recommendation = result.recommendation
         let topAlert = result.alerts.sorted { lhs, rhs in
@@ -341,17 +356,81 @@ private extension HomeViewStateFactory {
                     score: score.rawValue,
                     symbolName: point.symbolName ?? mapper.symbolName(for: point.conditionCode, isDaylight: point.isDaylight),
                     temperatureText: mapper.temperatureText(point.temperatureCelsius, unitSystem: unitSystem),
-                    precipitationChance: point.precipitationChance ?? 0
+                    precipitationChance: point.precipitationChance ?? 0,
+                    temperatureCelsius: point.temperatureCelsius,
+                    feelsLikeText: mapper.temperatureText(point.apparentTemperatureCelsius, unitSystem: unitSystem),
+                    windText: windText(point.windSpeedKph, unitSystem: unitSystem),
+                    uvIndex: point.uvIndex,
+                    isDaylight: point.isDaylight ?? true
                 )
             }
     }
 
 }
 
+extension HomeViewStateFactory {
+    func makeAtmosphere(from current: CurrentWeatherPoint, today: DailyWeatherPoint?, unitSystem: UnitSystem) -> AtmosphereViewState? {
+        var air = AtmosphereViewState()
+
+        if let dew = current.dewPointCelsius {
+            air.dewPointText = mapper.temperatureText(dew, unitSystem: unitSystem)
+            air.dewLevel = .init(dewPointCelsius: dew)
+        }
+        if let hpa = current.pressureHectopascals {
+            air.pressureText = switch unitSystem {
+            case .metric: String(format: "%.0f hPa", hpa)
+            case .imperial: String(format: "%.2f inHg", hpa * 0.02953)
+            }
+            air.pressureTrend = current.pressureTrend
+        }
+        if let gust = current.windGustKph ?? today?.maxWindGustKph {
+            air.gustText = windText(gust, unitSystem: unitSystem)
+        }
+        if let direction = current.windDirectionDegrees {
+            air.windDirectionDegrees = direction
+            air.windFromText = L10n.formatted("air_wind_from", Self.compassText(direction))
+        }
+        if let km = current.visibilityKm {
+            air.visibilityText = switch unitSystem {
+            case .metric: km >= 10 ? String(format: "%.0f km", km) : String(format: "%.1f km", km)
+            case .imperial: String(format: "%.0f mi", km / 1.60934)
+            }
+        }
+        air.cloudCover = current.cloudCover
+        if let sunrise = today?.sunrise, let sunset = today?.sunset, sunset > sunrise {
+            air.sunrise = sunrise
+            air.sunset = sunset
+            let minutes = Int(sunset.timeIntervalSince(sunrise) / 60)
+            air.daylightText = L10n.formatted("air_daylight_length", String(minutes / 60), String(format: "%02d", minutes % 60))
+        }
+        air.moonPhase = today?.moonPhase
+
+        return air.hasContent ? air : nil
+    }
+
+    static func compassText(_ degrees: Double) -> String {
+        let keys = ["compass_n", "compass_ne", "compass_e", "compass_se", "compass_s", "compass_sw", "compass_w", "compass_nw"]
+        let normalized = (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        let index = Int((normalized + 22.5) / 45) % 8
+        return L10n.text(keys[index])
+    }
+}
+
 private extension HomeViewStateFactory {
+    func windText(_ kph: Double?, unitSystem: UnitSystem) -> String {
+        guard let kph else { return "–" }
+        switch unitSystem {
+        case .metric: return String(format: "%.0f km/h", kph)
+        case .imperial: return String(format: "%.0f mph", kph / 1.60934)
+        }
+    }
+
     func lastUpdatedText(for date: Date) -> String {
+        if abs(date.timeIntervalSince(dateProvider.now)) < 60 {
+            return L10n.text("updated_just_now")
+        }
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = .current
+        formatter.locale = L10n.locale
         formatter.unitsStyle = .short
         return formatter.localizedString(for: date, relativeTo: dateProvider.now)
     }

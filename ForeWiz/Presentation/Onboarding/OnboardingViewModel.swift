@@ -1,5 +1,5 @@
 import Foundation
-import AppTrackingTransparency
+import WizPathKit
 
 @MainActor
 @Observable
@@ -9,8 +9,7 @@ final class OnboardingViewModel {
     private(set) var notificationStatus: NotificationAuthorizationStatus = .notDetermined
     private(set) var errorMessage: String?
     private(set) var profile: UserComfortProfile
-    var showTrackingSettingsAlert = false
-    private(set) var trackingStatus: ATTrackingManager.AuthorizationStatus = .notDetermined
+    private(set) var favoriteActivities: [ActivityType] = UserComfortProfile.defaultFavoriteActivities
 
     private(set) var homeLocation: SavedLocation?
     private(set) var workLocation: SavedLocation?
@@ -32,6 +31,7 @@ final class OnboardingViewModel {
         if let home = profile.homeLocation {
             self.commuteModeRaw = home.commuteModeRaw
         }
+        self.favoriteActivities = profile.favoriteActivities
         let currentCode = L10n.currentLanguageCode
         selectedLanguage = AppLanguage.allCases.first { $0.localeIdentifier == currentCode } ?? profile.language
 
@@ -73,22 +73,12 @@ final class OnboardingViewModel {
         }
     }
 
-    func requestTrackingPermission() {
-        Task { @MainActor in
-            let status = await ATTrackingManager.requestTrackingAuthorization()
-            trackingStatus = status
-        }
-    }
-
-    func dismissTrackingSettingsAlert() {
-        showTrackingSettingsAlert = false
-    }
-
-    func checkTrackingSettings() {
-        let status = ATTrackingManager.trackingAuthorizationStatus
-        trackingStatus = status
-        if status == .denied {
-            showTrackingSettingsAlert = true
+    func toggleActivity(_ activity: ActivityType) {
+        if let index = favoriteActivities.firstIndex(of: activity) {
+            guard favoriteActivities.count > 1 else { return }
+            favoriteActivities.remove(at: index)
+        } else {
+            favoriteActivities.append(activity)
         }
     }
 
@@ -142,6 +132,7 @@ final class OnboardingViewModel {
         updatedProfile.language = selectedLanguage
         updatedProfile.homeLocation = homeLocation
         updatedProfile.workLocation = workLocation
+        updatedProfile.favoriteActivities = favoriteActivities
 
         if var home = homeLocation {
             home.commuteModeRaw = commuteModeRaw

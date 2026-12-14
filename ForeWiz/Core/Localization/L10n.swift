@@ -90,6 +90,11 @@ enum L10n {
         c.isNumber || "-+#0.$ hlLzqtj'*@dDiuUxXoOeEfFgGcCsSpPaA%".contains(c)
     }
 
+    /// "%5" in Turkish, "5%" in English. Takes a 0...1 fraction.
+    static func percent(_ fraction: Double) -> String {
+        (max(0, fraction)).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+
     static var locale: Locale {
         Locale(identifier: currentLanguageCode)
     }

@@ -182,7 +182,7 @@ struct DefaultRecommendationCandidateProvider: RecommendationCandidateProvider {
             displayValue = "\(Int(current.apparentTemperatureCelsius))°C"
         case .rain:
             signalKind = .precipitation
-            displayValue = current.precipitationChance.map { "\(Int($0 * 100))%" } ?? risk.title
+            displayValue = current.precipitationChance.map { L10n.percent($0) } ?? risk.title
         case .wind:
             signalKind = .wind
             displayValue = current.windSpeedKph.map { "\(Int($0)) km/h" } ?? risk.title

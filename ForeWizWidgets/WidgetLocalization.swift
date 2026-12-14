@@ -22,7 +22,7 @@ enum WidgetL10n {
     private static let translations: [String: [String: String]] = [
         "widget_outdoor_label": [
             "en": "Outdoor",
-            "tr": "Dış Mekân"
+            "tr": "Dışarısı"
         ],
         "widget_score_label": [
             "en": "Score",
@@ -42,7 +42,7 @@ enum WidgetL10n {
         ],
         "widget_placeholder_msg": [
             "en": "Open the app to load weather data.",
-            "tr": "Hava durumunu görmek için uygulamayı aç"
+            "tr": "Hava durumunu görmek için uygulamayı aç."
         ],
         "widget_no_data": [
             "en": "No data",
@@ -53,12 +53,12 @@ enum WidgetL10n {
             "tr": "ForeWiz"
         ],
         "widget_config_name": [
-            "en": "Weather Forecast",
-            "tr": "Hava Tahmini"
+            "en": "Today's call",
+            "tr": "Bugünün kararı"
         ],
         "widget_config_desc": [
-            "en": "Your daily outdoor score and forecast at a glance.",
-            "tr": "Günlük hava puanın ve tahminin bir bakışta"
+            "en": "Go now, wait, or stay in, with the next 12 hours at a glance.",
+            "tr": "Çık, bekle ya da kal kararı ve önümüzdeki 12 saat."
         ],
         "widget_updated": [
             "en": "Updated",
@@ -85,40 +85,51 @@ enum WidgetL10n {
             "tr": "%d dk önce"
         ],
         "widget_waiting_title": [
-            "en": "Loading…",
-            "tr": "Yükleniyor…"
+            "en": "No forecast yet",
+            "tr": "Henüz tahmin yok"
         ],
         "widget_waiting_msg": [
-            "en": "Open ForeWiz to load your weather data.",
-            "tr": "Hava durumunu yüklemek için uygulamayı aç"
+            "en": "Open ForeWiz once and your forecast shows up here.",
+            "tr": "ForeWiz'i bir kez aç, tahminin burada görünsün."
         ],
         "widget_config_error": [
-            "en": "Setup needed",
-            "tr": "Kurulum gerekli"
+            "en": "No forecast",
+            "tr": "Tahmin yok"
         ],
         "widget_config_error_msg": [
-            "en": "Reinstall the app to fix widget configuration.",
-            "tr": "Widget için uygulamayı yeniden yükle"
+            "en": "Open ForeWiz to load it.",
+            "tr": "Yüklemek için ForeWiz'i aç."
         ],
         "widget_corrupted_title": [
-            "en": "Update needed",
-            "tr": "Güncelleme gerekli"
+            "en": "Needs a refresh",
+            "tr": "Yenilenmesi gerek"
         ],
         "widget_corrupted_msg": [
-            "en": "Open ForeWiz to refresh widget data.",
-            "tr": "Widget'ı yenilemek için uygulamayı aç"
+            "en": "Open ForeWiz to fix the widget.",
+            "tr": "Widget'ı düzeltmek için ForeWiz'i aç."
         ],
         "widget_stale_title": [
-            "en": "Open app to refresh",
-            "tr": "Yenilemek için aç"
+            "en": "Out of date",
+            "tr": "Güncel değil"
         ],
         "widget_stale_msg": [
-            "en": "Data may be out of date. Open ForeWiz for the latest forecast.",
-            "tr": "Veri güncel değil. Güncel hava için uygulamayı aç"
+            "en": "This is old. Open ForeWiz to refresh.",
+            "tr": "Veri eski. Yenilemek için ForeWiz'i aç."
         ],
         "widget_tap_to_open": [
             "en": "Tap to open",
             "tr": "Açmak için dokun"
         ],
+        "w_go": ["en": "Go now.", "tr": "Şimdi çık."],
+        "w_go_until": ["en": "Good until about %@", "tr": "İyi hava %@ gibi bitiyor"],
+        "w_wait": ["en": "Go at %@.", "tr": "%@ çık."],
+        "w_wait_from": ["en": "Not great until then", "tr": "O saate kadar hava iyi değil"],
+        "w_skip": ["en": "Stay in.", "tr": "İçeride kal."],
+        "w_skip_detail": ["en": "No good window soon", "tr": "Yakın saatlerde iyi bir aralık yok"],
+        "w_signal_go": ["en": "GO", "tr": "ÇIK"],
+        "w_signal_wait": ["en": "WAIT", "tr": "BEKLE"],
+        "w_signal_skip": ["en": "SKIP", "tr": "KAL"],
+        "w_next_hours": ["en": "NEXT 12 HOURS", "tr": "ÖNÜMÜZDEKİ 12 SAAT"],
+        "w_rain": ["en": "%@ rain", "tr": "%@ yağış"],
     ]
 }

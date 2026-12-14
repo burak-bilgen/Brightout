@@ -186,8 +186,7 @@ private extension HomeRecommendationResult {
             warningMessage: nil,
             weatherFetchedAt: now,
             attribution: nil,
-            rankedCandidates: [],
-            briefing: nil
+            rankedCandidates: []
         )
     }
 }

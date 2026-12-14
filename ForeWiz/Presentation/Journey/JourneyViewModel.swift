@@ -1,0 +1,210 @@
+import ActivityKit
+import Foundation
+import MapKit
+import Observation
+import WizPathKit
+
+/// Drives the journey screen: pick a destination, plan, compare routes and departure times.
+@MainActor
+@Observable
+final class JourneyViewModel {
+    enum Phase: Equatable {
+        case choosing
+        case planning
+        case planned
+        case failed(String)
+    }
+
+    struct Destination: Equatable {
+        let name: String
+        let subtitle: String
+        let coordinate: JourneyCoordinate
+    }
+
+    var mode: TravelMode
+    var query = "" {
+        didSet { search.update(query: query) }
+    }
+    private(set) var phase: Phase = .choosing
+    private(set) var destination: Destination?
+    private(set) var plan: JourneyPlan?
+    var selectedRouteID: Int?
+    /// Index into the route's departure options; 0 is "leave now".
+    var selectedDeparture = 0
+    private(set) var activeActivityID: String?
+
+    let search = PlaceSearch()
+    let quickPlaces: [SavedLocation]
+
+    private let planner: JourneyPlanner
+    private let currentLocation: () async throws -> LocationCoordinate
+
+    init(
+        planner: JourneyPlanner,
+        mode: TravelMode,
+        quickPlaces: [SavedLocation],
+        currentLocation: @escaping () async throws -> LocationCoordinate
+    ) {
+        self.planner = planner
+        self.mode = mode
+        self.quickPlaces = quickPlaces
+        self.currentLocation = currentLocation
+        activeActivityID = Activity<JourneyActivityAttributes>.activities.first?.id
+    }
+
+    var selectedRoute: PlannedRoute? {
+        guard let plan else { return nil }
+        return plan.routes.first { $0.id == selectedRouteID } ?? plan.routes.first
+    }
+
+    var assessment: JourneyAssessment? {
+        guard let route = selectedRoute else { return nil }
+        let index = min(selectedDeparture, route.options.count - 1)
+        return route.options[index]
+    }
+
+    // MARK: Actions
+
+    func choose(_ completion: MKLocalSearchCompletion) async {
+        guard let item = await search.resolve(completion) else {
+            phase = .failed(L10n.text("journey_error_place"))
+            return
+        }
+        let coordinate = item.placemark.coordinate
+        await go(to: Destination(
+            name: item.name ?? completion.title,
+            subtitle: completion.subtitle,
+            coordinate: JourneyCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        ))
+    }
+
+    func choose(_ place: SavedLocation) async {
+        await go(to: Destination(
+            name: place.name,
+            subtitle: place.address,
+            coordinate: JourneyCoordinate(latitude: place.latitude, longitude: place.longitude)
+        ))
+    }
+
+    func setMode(_ newMode: TravelMode) async {
+        guard newMode != mode else { return }
+        mode = newMode
+        if let destination { await go(to: destination) }
+    }
+
+    func reset() {
+        destination = nil
+        plan = nil
+        query = ""
+        selectedDeparture = 0
+        selectedRouteID = nil
+        phase = .choosing
+    }
+
+    func retry() async {
+        if let destination { await go(to: destination) } else { phase = .choosing }
+    }
+
+    private func go(to destination: Destination) async {
+        self.destination = destination
+        phase = .planning
+        selectedDeparture = 0
+        selectedRouteID = nil
+        do {
+            let here = try await currentLocation()
+            let plan = try await planner.plan(
+                from: JourneyCoordinate(latitude: here.latitude, longitude: here.longitude),
+                to: destination.coordinate,
+                mode: mode
+            )
+            self.plan = plan
+            selectedRouteID = plan.routes.first?.id
+            if case .leaveAt(let date, _) = plan.routes.first?.advice,
+               let index = plan.routes.first?.options.firstIndex(where: { $0.departure == date }) {
+                selectedDeparture = index
+            }
+            phase = .planned
+            HapticEngine.shared.success()
+        } catch let error as JourneyError {
+            phase = .failed(L10n.text(error == .tooFar ? "journey_error_too_far" : (error == .timedOut ? "journey_error_timeout" : "journey_error_route")))
+            HapticEngine.shared.error()
+        } catch {
+            phase = .failed(L10n.text("journey_error_location"))
+            HapticEngine.shared.error()
+        }
+    }
+
+    // MARK: Live Activity
+
+    var canStartTrip: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
+    func toggleTrip() async {
+        if let id = activeActivityID {
+            for activity in Activity<JourneyActivityAttributes>.activities where activity.id == id {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            activeActivityID = nil
+            return
+        }
+        guard let route = selectedRoute, let destination else { return }
+        let now = route.assessment(departingAt: .now)
+        let advice = route.advice
+        let state = JourneyActivityAttributes.ContentState(
+            signal: JourneyText.signal(for: advice, score: now.score),
+            headline: now.hazards.first.map { L10n.formatted("journey_live_watch", JourneyText.hazardTitle($0.kind).lowercased(with: L10n.locale)) } ?? L10n.text("journey_live_clear"),
+            detail: now.firstHazardOutlook.map { L10n.formatted("journey_live_from", JourneyText.time($0.arrival)) },
+            symbolName: now.outlooks.first?.hour?.symbolName ?? "cloud.sun.fill",
+            arrival: now.arrival,
+            score: now.score ?? 0
+        )
+        do {
+            let activity = try Activity.request(
+                attributes: JourneyActivityAttributes(destinationName: destination.name, modeRaw: mode.rawValue),
+                content: ActivityContent(state: state, staleDate: now.arrival.addingTimeInterval(15 * 60))
+            )
+            activeActivityID = activity.id
+            HapticEngine.shared.success()
+        } catch {
+            HapticEngine.shared.error()
+        }
+    }
+}
+
+extension JourneyViewModel: Identifiable {}
+
+/// Apple's place autocomplete, wrapped for SwiftUI.
+@MainActor
+@Observable
+final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
+    private(set) var results: [MKLocalSearchCompletion] = []
+    @ObservationIgnored private let completer = MKLocalSearchCompleter()
+
+    override init() {
+        super.init()
+        completer.delegate = self
+        completer.resultTypes = [.address, .pointOfInterest]
+    }
+
+    func update(query: String) {
+        if query.trimmingCharacters(in: .whitespaces).count < 2 {
+            results = []
+            completer.cancel()
+        } else {
+            completer.queryFragment = query
+        }
+    }
+
+    func resolve(_ completion: MKLocalSearchCompletion) async -> MKMapItem? {
+        let request = MKLocalSearch.Request(completion: completion)
+        return try? await MKLocalSearch(request: request).start().mapItems.first
+    }
+
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        let results = Array(completer.results.prefix(6))
+        Task { @MainActor in self.results = results }
+    }
+
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        Task { @MainActor in self.results = [] }
+    }
+}

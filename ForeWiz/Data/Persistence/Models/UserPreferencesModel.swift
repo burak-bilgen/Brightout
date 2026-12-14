@@ -25,6 +25,9 @@ final class UserPreferencesModel {
     var homeLocationData: Data?
     var workLocationData: Data?
     var commuteModeRaw: String?
+    /// Everything the app has learned from "how did it feel" answers plus the chosen activities.
+    /// Stored as one JSON blob so the schema stays stable as the learning model grows.
+    var learningData: Data?
     var createdAt: Date
     var updatedAt: Date
 
@@ -98,6 +101,8 @@ final class UserPreferencesModel {
             quietHours = nil
         }
 
+        let learning = decoded(StoredLearning.self, from: learningData) ?? StoredLearning()
+
         return UserComfortProfile(
             usualWorkoutTime: dateComponents(hour: workoutHour, minute: workoutMinute),
             quietHours: quietHours,
@@ -109,8 +114,18 @@ final class UserPreferencesModel {
             savedLocations: locations,
             selectedLocationID: selectedID,
             weatherParticleIntensity: weatherParticleIntensity.clamped(to: 0...1),
+            temperatureOffset: learning.temperatureOffset,
+            windSensitivityMultiplier: learning.windSensitivityMultiplier,
+            uvSensitivityMultiplier: learning.uvSensitivityMultiplier,
+            humiditySensitivityMultiplier: learning.humiditySensitivityMultiplier,
+            preferredActivityStartHour: learning.preferredActivityStartHour,
+            preferredActivityEndHour: learning.preferredActivityEndHour,
+            hasRespiratoryCondition: learning.hasRespiratoryCondition,
+            hasJointSensitivity: learning.hasJointSensitivity,
+            feedbackCounts: learning.feedbackCounts,
             homeLocation: decoded(SavedLocation.self, from: homeLocationData),
-            workLocation: decoded(SavedLocation.self, from: workLocationData)
+            workLocation: decoded(SavedLocation.self, from: workLocationData),
+            favoriteActivities: learning.favoriteActivities ?? UserComfortProfile.defaultFavoriteActivities
         )
     }
 
@@ -139,6 +154,7 @@ final class UserPreferencesModel {
         self.weatherParticleIntensity = profile.weatherParticleIntensity.clamped(to: 0...1)
         self.homeLocationData = encoded(profile.homeLocation)
         self.workLocationData = encoded(profile.workLocation)
+        self.learningData = encoded(StoredLearning(profile: profile))
         self.updatedAt = Date()
     }
 
@@ -180,5 +196,48 @@ final class UserPreferencesModel {
             AppLogger.persistence.error("Failed to decode \(String(describing: type)): \(error.localizedDescription, privacy: .public) — data size: \(data.count) bytes, returning nil")
             return nil
         }
+    }
+}
+
+/// Persisted shape of the learned comfort profile. Every field has a default so older stores decode.
+struct StoredLearning: Codable, Equatable {
+    var temperatureOffset: Double = 0
+    var windSensitivityMultiplier: Double = 1
+    var uvSensitivityMultiplier: Double = 1
+    var humiditySensitivityMultiplier: Double = 1
+    var preferredActivityStartHour: Int?
+    var preferredActivityEndHour: Int?
+    var hasRespiratoryCondition: Bool = false
+    var hasJointSensitivity: Bool = false
+    var feedbackCounts = FeedbackCounts()
+    var favoriteActivities: [ActivityType]?
+
+    init() {}
+
+    init(profile: UserComfortProfile) {
+        temperatureOffset = profile.temperatureOffset
+        windSensitivityMultiplier = profile.windSensitivityMultiplier
+        uvSensitivityMultiplier = profile.uvSensitivityMultiplier
+        humiditySensitivityMultiplier = profile.humiditySensitivityMultiplier
+        preferredActivityStartHour = profile.preferredActivityStartHour
+        preferredActivityEndHour = profile.preferredActivityEndHour
+        hasRespiratoryCondition = profile.hasRespiratoryCondition
+        hasJointSensitivity = profile.hasJointSensitivity
+        feedbackCounts = profile.feedbackCounts
+        favoriteActivities = profile.favoriteActivities
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        temperatureOffset = try c.decodeIfPresent(Double.self, forKey: .temperatureOffset) ?? 0
+        windSensitivityMultiplier = try c.decodeIfPresent(Double.self, forKey: .windSensitivityMultiplier) ?? 1
+        uvSensitivityMultiplier = try c.decodeIfPresent(Double.self, forKey: .uvSensitivityMultiplier) ?? 1
+        humiditySensitivityMultiplier = try c.decodeIfPresent(Double.self, forKey: .humiditySensitivityMultiplier) ?? 1
+        preferredActivityStartHour = try c.decodeIfPresent(Int.self, forKey: .preferredActivityStartHour)
+        preferredActivityEndHour = try c.decodeIfPresent(Int.self, forKey: .preferredActivityEndHour)
+        hasRespiratoryCondition = try c.decodeIfPresent(Bool.self, forKey: .hasRespiratoryCondition) ?? false
+        hasJointSensitivity = try c.decodeIfPresent(Bool.self, forKey: .hasJointSensitivity) ?? false
+        feedbackCounts = try c.decodeIfPresent(FeedbackCounts.self, forKey: .feedbackCounts) ?? FeedbackCounts()
+        favoriteActivities = try c.decodeIfPresent([ActivityType].self, forKey: .favoriteActivities)
     }
 }

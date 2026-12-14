@@ -44,7 +44,10 @@ final class MockWeatherRepository: WeatherRepository {
                 uvIndex: 5,
                 conditionCode: isRainy ? "Rain" : "Clear",
                 sunrise: calendar.date(bySettingHour: 6, minute: 30, second: 0, of: date),
-                sunset: calendar.date(bySettingHour: 19, minute: 30, second: 0, of: date)
+                sunset: calendar.date(bySettingHour: 19, minute: 30, second: 0, of: date),
+                moonPhase: MoonPhaseKind.allCases[offset % MoonPhaseKind.allCases.count],
+                precipitationAmountMm: isRainy ? 6.5 : 0,
+                maxWindGustKph: 28
             )
         }
 
@@ -59,12 +62,29 @@ final class MockWeatherRepository: WeatherRepository {
             uvIndex: 4,
             conditionCode: "PartlyCloudy",
             isDaylight: true,
-            severeWeatherRisk: nil
+            severeWeatherRisk: nil,
+            dewPointCelsius: 12.8,
+            pressureHectopascals: 1014.2,
+            pressureTrend: .falling,
+            visibilityKm: 18,
+            cloudCover: 0.46,
+            windGustKph: 27,
+            windDirectionDegrees: 225
         )
 
         return WeatherSnapshot(
             location: location,
             current: current,
+            // Rain from minute 14 to minute 41, so the next-hour line has something to say.
+            minute: (0..<60).map { offset in
+                let wet = (14..<41).contains(offset)
+                return MinuteWeatherPoint(
+                    date: now.addingTimeInterval(Double(offset) * 60),
+                    precipitationChance: wet ? 0.8 : 0.05,
+                    precipitationIntensityMmPerHour: wet ? 1.2 : 0,
+                    precipitationType: wet ? "rain" : "clear"
+                )
+            },
             hourly: hourly,
             daily: daily,
             fetchedAt: now,

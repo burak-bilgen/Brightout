@@ -1,9 +1,10 @@
 import SwiftUI
 import MapKit
-import WizPathKit
 
+/// Search for a place, see it on a dark map, add it.
 struct ModernAddLocationView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.sky) private var sky
     let onAdd: (SavedLocation) -> Void
 
     @State private var cameraPosition: MapCameraPosition = .automatic
@@ -12,42 +13,57 @@ struct ModernAddLocationView: View {
     @State private var selectedMapItem: MKMapItem?
     @State private var searchTask: Task<Void, Never>?
     @State private var showSearchResults = false
-    @State private var appears = false
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         ZStack {
             Map(position: $cameraPosition, interactionModes: [.pan, .zoom]) {
                 if let item = selectedMapItem {
-                    Marker(item.name ?? "", coordinate: item.placemark.coordinate)
-                        .tint(Color(red: 0.4, green: 0.7, blue: 1.0))
+                    Annotation(item.name ?? "", coordinate: item.placemark.coordinate, anchor: .center) {
+                        PulsingPin(color: sky.sun)
+                    }
+                    .annotationTitles(.hidden)
                 }
             }
-            .mapStyle(.standard(elevation: .realistic))
+            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+            .environment(\.colorScheme, .dark)
             .ignoresSafeArea()
+
+            // Fade the map into the canvas at the top so the search reads cleanly.
+            LinearGradient(colors: [sky.paper.opacity(0.92), sky.paper.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 220)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
 
             VStack(spacing: 0) {
                 searchHeader
                 Spacer()
                 if let item = selectedMapItem {
-                    locationPreviewPanel(item: item)
+                    previewPanel(item: item)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
         }
-        .onAppear { appears = true }
+        .animation(PulseMotion.settle, value: selectedMapItem)
+        .onAppear { searchFocused = true }
     }
 
+    // MARK: Search
+
     private var searchHeader: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             HStack(spacing: 10) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Color.white.opacity(0.5))
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(sky.sun)
 
                     TextField(L10n.text("settings_search_location"), text: $searchText)
-                        .font(.system(size: 16))
-                        .foregroundStyle(.white)
+                        .font(PulseType.body)
+                        .foregroundStyle(sky.ink)
+                        .tint(sky.sun)
+                        .focused($searchFocused)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .submitLabel(.search)
@@ -59,7 +75,6 @@ struct ModernAddLocationView: View {
                                 return
                             }
                             searchTask = Task { @MainActor in
-
                                 try? await Task.sleep(nanoseconds: 300_000_000)
                                 guard !Task.isCancelled else { return }
                                 await search()
@@ -72,162 +87,155 @@ struct ModernAddLocationView: View {
                             searchText = ""
                             searchResults = []
                             showSearchResults = false
-                            selectedMapItem = nil
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.system(size: 16))
-                                .foregroundStyle(Color.white.opacity(0.4))
+                                .foregroundStyle(sky.inkSoft)
                         }
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 16)
+                .frame(height: 50)
+                .background(sky.paperDeep.opacity(0.9), in: Capsule())
+                .overlay(Capsule().strokeBorder(sky.rule, lineWidth: 1))
 
-                Button(L10n.text("settings_cancel")) {
+                Button {
                     dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(sky.ink)
+                        .frame(width: 50, height: 50)
+                        .background(sky.paperDeep.opacity(0.9), in: Circle())
+                        .overlay(Circle().strokeBorder(sky.rule, lineWidth: 1))
                 }
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
+                .buttonStyle(PulsePressStyle())
+                .accessibilityLabel(L10n.text("settings_cancel"))
             }
             .padding(.horizontal, 16)
-            .padding(.top, 56)
+            .padding(.top, 20)
 
             if showSearchResults, !searchResults.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(searchResults.prefix(5), id: \.self) { item in
+                    let results = Array(searchResults.prefix(5))
+                    ForEach(Array(results.enumerated()), id: \.offset) { index, item in
                         Button {
                             selectMapItem(item)
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "mappin.circle.fill")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Color(red: 0.4, green: 0.7, blue: 1.0))
-
+                                Image(systemName: "mappin")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(sky.ink)
+                                    .frame(width: 30, height: 30)
+                                    .background(sky.leaf, in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name ?? "")
-                                        .font(.system(size: 15, weight: .medium))
-                                        .foregroundStyle(.white)
+                                        .font(PulseType.bodyStrong)
+                                        .foregroundStyle(sky.ink)
                                         .lineLimit(1)
-
-                                    if let addr = addressText(for: item) {
-                                        Text(addr)
-                                            .font(.system(size: 13))
-                                            .foregroundStyle(Color.white.opacity(0.5))
+                                    if let address = addressText(for: item) {
+                                        Text(address)
+                                            .font(PulseType.caption)
+                                            .foregroundStyle(sky.inkSoft)
                                             .lineLimit(1)
                                     }
                                 }
-
                                 Spacer()
-
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.white.opacity(0.2))
+                                Image(systemName: "arrow.up.right")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(sky.inkSoft)
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
+                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.fullTapArea)
+                        .buttonStyle(PulsePressStyle())
+                        .pulseReveal(index, active: showSearchResults)
 
-                        if item != searchResults.prefix(5).last {
-                            Divider()
-                                .background(Color.white.opacity(0.06))
-                                .padding(.leading, 48)
+                        if index < results.count - 1 {
+                            Rectangle().fill(sky.rule).frame(height: 1).padding(.leading, 58)
                         }
                     }
                 }
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.vertical, 4)
+                .background(sky.paperDeep.opacity(0.94), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(sky.rule, lineWidth: 1))
                 .padding(.horizontal, 16)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(AppTheme.quickEaseOut, value: showSearchResults)
+        .animation(PulseMotion.snappy, value: showSearchResults)
     }
 
-    private func locationPreviewPanel(item: MKMapItem) -> some View {
-        VStack(spacing: 0) {
+    // MARK: Preview
+
+    private func previewPanel(item: MKMapItem) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.name ?? L10n.text("location_picker_unnamed"))
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                if let addr = addressText(for: item) {
-                    Text(addr)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.white.opacity(0.55))
+                    .font(PulseType.display(22))
+                    .foregroundStyle(sky.ink)
+                    .lineLimit(2)
+                if let address = addressText(for: item) {
+                    Text(address)
+                        .font(PulseType.caption)
+                        .foregroundStyle(sky.inkSoft)
                         .lineLimit(2)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
 
             Button {
                 addLocation(item)
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13, weight: .heavy))
                     Text(L10n.text("location_picker_add_button"))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(PulseType.bodyStrong)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(sky.paper)
                 .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(
-                    LinearGradient(
-                        colors: [Color(red: 0.2, green: 0.5, blue: 1.0), Color(red: 0.15, green: 0.4, blue: 0.9)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                )
+                .frame(height: 54)
+                .background(sky.sun, in: Capsule())
             }
-            .buttonStyle(.fullTapArea)
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 34)
+            .buttonStyle(PulsePressStyle())
         }
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.04, green: 0.06, blue: 0.14).opacity(0.95),
-                    Color(red: 0.04, green: 0.06, blue: 0.14)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .padding(20)
+        .background(sky.paperDeep.opacity(0.96), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(sky.rule, lineWidth: 1))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
     }
+
+    // MARK: Actions
 
     private func search() async {
         guard !searchText.isEmpty else { return }
-
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = searchText
         request.resultTypes = .address
-
         do {
             let response = try await MKLocalSearch(request: request).start()
             searchResults = response.mapItems
-            withAnimation { showSearchResults = true }
+            showSearchResults = true
         } catch {
-
+            searchResults = []
+            showSearchResults = false
         }
     }
 
     private func selectMapItem(_ item: MKMapItem) {
+        HapticEngine.shared.light()
         selectedMapItem = item
         searchText = ""
         searchResults = []
         showSearchResults = false
-
-        withAnimation(AppTheme.cardSpring) {
+        searchFocused = false
+        withAnimation(.easeInOut(duration: 1.1)) {
             cameraPosition = .region(MKCoordinateRegion(
                 center: item.placemark.coordinate,
-                latitudinalMeters: 1500,
-                longitudinalMeters: 1500
+                latitudinalMeters: 2500,
+                longitudinalMeters: 2500
             ))
         }
     }
@@ -246,20 +254,39 @@ struct ModernAddLocationView: View {
 
     private func addressText(for item: MKMapItem) -> String? {
         let placemark = item.placemark
-        let parts = [
-            placemark.thoroughfare,
-            placemark.subThoroughfare,
-            placemark.locality,
-            placemark.administrativeArea,
-            placemark.country
-        ]
-        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .filter { !$0.isEmpty }
+        let parts = [placemark.thoroughfare, placemark.subThoroughfare, placemark.locality, placemark.administrativeArea, placemark.country]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? placemark.title : parts.joined(separator: ", ")
+    }
+}
 
-        if !parts.isEmpty {
-            return parts.joined(separator: ", ")
+/// A lime dot with two rings breathing out of it.
+private struct PulsingPin: View {
+    let color: Color
+    @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { ring in
+                Circle()
+                    .stroke(color, lineWidth: 2)
+                    .frame(width: 18, height: 18)
+                    .scaleEffect(pulse ? 3.2 : 1)
+                    .opacity(pulse ? 0 : 0.8)
+                    .animation(
+                        reduceMotion ? nil : .easeOut(duration: 1.8).repeatForever(autoreverses: false).delay(Double(ring) * 0.9),
+                        value: pulse
+                    )
+            }
+            Circle()
+                .fill(color)
+                .frame(width: 18, height: 18)
+                .overlay(Circle().strokeBorder(Color.black.opacity(0.7), lineWidth: 3))
+                .shadow(color: color.opacity(0.9), radius: 10)
         }
-
-        return placemark.title
+        .frame(width: 70, height: 70)
+        .onAppear { pulse = true }
     }
 }

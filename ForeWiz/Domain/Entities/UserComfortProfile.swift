@@ -30,6 +30,10 @@ struct UserComfortProfile: Codable, Equatable, Sendable {
     var feedbackCounts: FeedbackCounts
     var homeLocation: SavedLocation?
     var workLocation: SavedLocation?
+    /// Activities the user cares about; each gets its own best window on the home page.
+    var favoriteActivities: [ActivityType]
+
+    static let defaultFavoriteActivities: [ActivityType] = [.walking, .running, .cycling]
 
     init(
         usualWorkoutTime: DateComponents? = nil,
@@ -52,7 +56,8 @@ struct UserComfortProfile: Codable, Equatable, Sendable {
         hasJointSensitivity: Bool = false,
         feedbackCounts: FeedbackCounts = FeedbackCounts(),
         homeLocation: SavedLocation? = nil,
-        workLocation: SavedLocation? = nil
+        workLocation: SavedLocation? = nil,
+        favoriteActivities: [ActivityType] = UserComfortProfile.defaultFavoriteActivities
     ) {
         self.usualWorkoutTime = usualWorkoutTime
         self.quietHours = quietHours
@@ -75,6 +80,7 @@ struct UserComfortProfile: Codable, Equatable, Sendable {
         self.feedbackCounts = feedbackCounts
         self.homeLocation = homeLocation
         self.workLocation = workLocation
+        self.favoriteActivities = favoriteActivities
     }
 
     static var `default`: UserComfortProfile {
@@ -89,10 +95,11 @@ struct UserComfortProfile: Codable, Equatable, Sendable {
         switch feedback {
         case .tooHot:
             feedbackCounts.tooHot += 1
-            temperatureOffset = (temperatureOffset - 0.5).clamped(to: -5...5)
+            // Felt hotter than forecast: score future hours as if they were a little warmer.
+            temperatureOffset = (temperatureOffset + 0.5).clamped(to: -5...5)
         case .tooCold:
             feedbackCounts.tooCold += 1
-            temperatureOffset = (temperatureOffset + 0.5).clamped(to: -5...5)
+            temperatureOffset = (temperatureOffset - 0.5).clamped(to: -5...5)
         case .justRight:
             feedbackCounts.justRight += 1
             if temperatureOffset > 0 {

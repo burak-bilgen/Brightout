@@ -29,12 +29,12 @@ struct LocalizationTests {
     }
 
     @Test func temperatureSensitivityLocalizedText() {
-        let cold = L10n.text("feedback_cold", lang: "tr")
-        let normal = L10n.text("feedback_just_right", lang: "tr")
-        let hot = L10n.text("feedback_hot", lang: "tr")
+        let cold = L10n.text("felt_too_cold", lang: "tr")
+        let normal = L10n.text("felt_just_right", lang: "tr")
+        let hot = L10n.text("felt_too_hot", lang: "tr")
 
         #expect(cold.localizedCaseInsensitiveContains("soğ"))
-        #expect(normal.localizedCaseInsensitiveContains("iy"))
+        #expect(normal.localizedCaseInsensitiveContains("karar"))
         #expect(hot.localizedCaseInsensitiveContains("sıc"))
     }
 
@@ -44,7 +44,7 @@ struct LocalizationTests {
             "home_metric_humidity", "home_score_out_of_10",
             "home_score_out_of_100", "home_assistant_badge",
             "home_hourly_label", "home_forecast_label",
-            "wizpath_plan_journey", "wizpath_tap_destination",
+            "wizpath_plan_journey",
             "home_attribution_powered", "home_attribution_updated",
             "home_loading_text", "home_outfit_card_title",
         ]
@@ -104,10 +104,20 @@ struct LocalizationTests {
         #expect(outOf100.count <= 5, "home_score_out_of_100 too long for ring: '\(outOf100)'")
     }
 
-    @Test func wizpathHUDLabelsFit() {
+    @Test func journeyLabelsFit() {
         let plan = L10n.text("wizpath_plan_journey", lang: "tr")
-        let tap = L10n.text("wizpath_tap_destination", lang: "tr")
+        let signal = L10n.text("signal_skip", lang: "tr")
         #expect(plan.count <= 20, "wizpath_plan_journey too long: '\(plan)'")
-        #expect(tap.count <= 20, "wizpath_tap_destination too long: '\(tap)'")
+        #expect(signal.count <= 6, "signal_skip too long for the chip: '\(signal)'")
+    }
+
+    @Test func everyKeyHasBothLanguages() {
+        for key in ["journey_go_now", "plus_headline", "notif_morning_title_good", "verdict_wait_detail", "journey_hazard_heavyRain"] {
+            let en = L10n.text(key, lang: "en")
+            let tr = L10n.text(key, lang: "tr")
+            #expect(en != key, "missing English for \(key)")
+            #expect(tr != key, "missing Turkish for \(key)")
+            #expect(en != tr, "Turkish not translated for \(key)")
+        }
     }
 }

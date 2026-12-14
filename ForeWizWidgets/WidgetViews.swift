@@ -1,421 +1,337 @@
 import SwiftUI
 import WidgetKit
 
-private func formattedTemp(_ temp: Double) -> String {
-    "\(Int(round(temp)))°"
+// Pulse, squeezed into a widget: near-black canvas, one loud signal colour, dot ribbon.
+
+private enum W {
+    static let canvas = Color(red: 0.035, green: 0.035, blue: 0.043)
+    static let ink = Color(red: 0.96, green: 0.957, blue: 0.937)
+    static let soft = Color(red: 0.96, green: 0.957, blue: 0.937).opacity(0.55)
+    static let dim = Color.white.opacity(0.08)
+    static let go = Color(red: 0.784, green: 1, blue: 0.239)
+    static let wait = Color(red: 1, green: 0.698, blue: 0.141)
+    static let skip = Color(red: 1, green: 0.31, blue: 0.475)
+
+    static func color(forScore score: Int) -> Color {
+        switch score {
+        case 70...: go
+        case 45..<70: wait
+        default: skip
+        }
+    }
+
+    static func color(for verdict: WidgetVerdict?) -> Color {
+        switch verdict?.kind {
+        case .go: go
+        case .wait: wait
+        case .skip: skip
+        case nil: ink
+        }
+    }
+
+    static func display(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .heavy).width(.expanded)
+    }
+
+    static let time: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f
+    }()
 }
 
-private func scoreColor(_ score: Int) -> Color {
-    switch score {
-    case 80...100: Color(red: 0.18, green: 0.70, blue: 0.48)
-    case 60..<80: Color(red: 0.25, green: 0.60, blue: 1.0)
-    case 40..<60: Color(red: 0.95, green: 0.62, blue: 0.18)
-    default: Color(red: 0.92, green: 0.28, blue: 0.32)
+private func temp(_ value: Double) -> String {
+    "\(Int(value.rounded()))°"
+}
+
+private extension WidgetVerdict {
+    var headline: String {
+        switch kind {
+        case .go: WidgetL10n.text("w_go")
+        case .wait(let from): String(format: WidgetL10n.text("w_wait"), Self.atTime(W.time.string(from: from)))
+        case .skip: WidgetL10n.text("w_skip")
+        }
+    }
+
+    /// "07:00" → "07:00'de" in Turkish, following how the time is read aloud. Same rule as the app's DayVerdict.
+    static func atTime(_ time: String) -> String {
+        guard WidgetL10n.isTurkish else { return time }
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        guard let hour = parts.first else { return time }
+        let spoken = (parts.count > 1 && parts[1] != 0) ? parts[1] : hour
+        let suffix: String
+        switch spoken % 10 {
+        case 1, 2, 7, 8: suffix = "de"
+        case 3, 4, 5: suffix = "te"
+        case 6, 9: suffix = "da"
+        default: suffix = [0, 10, 30].contains(spoken) ? "da" : (spoken == 40 ? "ta" : "de")
+        }
+        return time + "'" + suffix
+    }
+
+    var detail: String {
+        switch kind {
+        case .go(let until): String(format: WidgetL10n.text("w_go_until"), W.time.string(from: until))
+        case .wait: WidgetL10n.text("w_wait_from")
+        case .skip: WidgetL10n.text("w_skip_detail")
+        }
+    }
+
+    var signalLabel: String {
+        WidgetL10n.text("w_signal_\(signal)")
     }
 }
 
-private func timeAgoText(from date: Date) -> String {
-    let interval = -date.timeIntervalSinceNow
-    if interval < 60 { return WidgetL10n.text("widget_just_now") }
-    let minutes = Int(interval / 60)
-    if minutes < 60 { return String(format: WidgetL10n.text("widget_min_ago"), minutes) }
-    return ""
-}
-
-private func glassBackground() -> some View {
-    ZStack {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .fill(.ultraThinMaterial)
-            .environment(\.colorScheme, .dark)
-
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [
-                        .white.opacity(0.03),
-                        .clear,
-                        .white.opacity(0.01),
-                        .clear
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .stroke(
-                LinearGradient(
-                    colors: [
-                        .white.opacity(0.10),
-                        .white.opacity(0.02),
-                        .white.opacity(0.05),
-                        .clear,
-                        .white.opacity(0.03),
-                        .white.opacity(0.07)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 0.5
-            )
+/// Fallback when the app hasn't written hourly scores yet: lean on the day's outdoor score.
+private func fallbackVerdict(_ data: WeatherWidgetData, at date: Date) -> WidgetVerdict {
+    let score = data.outdoorScore
+    if score >= WidgetVerdict.goodThreshold {
+        return WidgetVerdict(kind: .go(until: Calendar.current.startOfDay(for: date).addingTimeInterval(20 * 3600)), score: score)
     }
+    return WidgetVerdict(kind: .skip, score: score)
 }
 
-private struct ScoreRing: View {
-    let score: Int
-    var size: CGFloat = 32
-    var lineWidth: CGFloat = 3
+// MARK: - Pieces
+
+private struct SignalChip: View {
+    let verdict: WidgetVerdict
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(scoreColor(score).opacity(0.15), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: CGFloat(score) / 100.0)
-                .stroke(scoreColor(score), style: .init(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .shadow(color: scoreColor(score).opacity(0.35), radius: 3)
-            Text("\(score)")
-                .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .monospacedDigit()
+        HStack(spacing: 5) {
+            Circle().fill(W.canvas).frame(width: 5, height: 5)
+            Text(verdict.signalLabel)
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(1.2)
         }
-        .frame(width: size, height: size)
+        .foregroundStyle(W.canvas)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(W.color(for: verdict), in: Capsule())
     }
 }
 
-private struct EmptyPlaceholderView: View {
-    let icon: String
+private struct WidgetGlyph: View {
+    var body: some View {
+        let lit: Set<Int> = [6, 4, 2, 5]
+        VStack(spacing: 2) {
+            ForEach(0..<3) { row in
+                HStack(spacing: 2) {
+                    ForEach(0..<3) { column in
+                        let index = row * 3 + column
+                        Circle()
+                            .fill(index == 2 ? W.go : (lit.contains(index) ? W.ink : W.ink.opacity(0.2)))
+                            .frame(width: 3.5, height: 3.5)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Columns of dots, one per hour, as tall as the score. The same picture as the app's ribbon.
+private struct DotRibbon: View {
+    let hours: [WidgetHours.Hour]
+    var rows = 6
+    var dot: CGFloat = 4
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ForEach(Array(hours.enumerated()), id: \.offset) { _, hour in
+                let lit = max(1, Int((Double(hour.score) / 100 * Double(rows)).rounded()))
+                VStack(spacing: dot * 0.55) {
+                    ForEach(0..<rows, id: \.self) { row in
+                        Circle()
+                            .fill(rows - row <= lit ? W.color(forScore: hour.score) : W.dim)
+                            .frame(width: dot, height: dot)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+private struct EmptyWidget: View {
     let title: String
     let message: String
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 30))
-                .foregroundStyle(.white.opacity(0.3))
-
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetGlyph()
+            Spacer(minLength: 0)
             Text(title)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.5))
-
+                .font(W.display(14))
+                .foregroundStyle(W.ink)
             Text(message)
-                .font(.system(size: 10, weight: .regular, design: .rounded))
-                .foregroundStyle(.white.opacity(0.3))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 12)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(W.soft)
+                .lineLimit(3)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private struct StaleBadge: View {
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "arrow.clockwise")
-                .font(.system(size: 8, weight: .bold))
-            Text(WidgetL10n.text("widget_stale_title"))
-                .font(.system(size: 8, weight: .semibold, design: .rounded))
-        }
-        .foregroundStyle(.white.opacity(0.5))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(.ultraThinMaterial.opacity(0.5))
-        .clipShape(Capsule())
-    }
-}
-
-struct ForeWizWidgetMediumView: View {
-    let entry: ForeWizWidgetEntry
-
-    var body: some View {
-        if let data = entry.widgetData {
-            HStack(spacing: 0) {
-
-                currentPanel(data: data)
-
-                Divider()
-                    .frame(width: 1)
-                    .overlay(.white.opacity(0.12))
-
-                forecastPanel(data: data)
-            }
-            .containerBackground(for: .widget) {
-                glassBackground()
-            }
-            .widgetURL(URL(string: "forewiz://home"))
-            .overlay(alignment: .topTrailing) {
-                if entry.emptyState == .staleData {
-                    StaleBadge()
-                        .padding(8)
-                }
-            }
-        } else {
-            emptyMediumView(for: entry.emptyState)
-                .containerBackground(for: .widget) {
-                    glassBackground()
-                }
-                .widgetURL(URL(string: "forewiz://home"))
-        }
-    }
-
-    @ViewBuilder
-    private func emptyMediumView(for state: WidgetEmptyState?) -> some View {
-        switch state {
-        case .awaitingFirstData, .none:
-            EmptyPlaceholderView(
-                icon: "cloud.sun.fill",
-                title: WidgetL10n.text("widget_waiting_title"),
-                message: WidgetL10n.text("widget_waiting_msg")
-            )
-
-        case .configurationError:
-            EmptyPlaceholderView(
-                icon: "gearshape.fill",
-                title: WidgetL10n.text("widget_config_error"),
-                message: WidgetL10n.text("widget_config_error_msg")
-            )
-
-        case .corruptedData:
-            EmptyPlaceholderView(
-                icon: "arrow.triangle.2.circlepath",
-                title: WidgetL10n.text("widget_corrupted_title"),
-                message: WidgetL10n.text("widget_corrupted_msg")
-            )
-
-        case .staleData:
-
-            EmptyPlaceholderView(
-                icon: "clock.fill",
-                title: WidgetL10n.text("widget_stale_title"),
-                message: WidgetL10n.text("widget_stale_msg")
-            )
-        }
-    }
-
-    private func currentPanel(data: WeatherWidgetData) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-
-            Text(data.locationName)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 6) {
-                Image(systemName: data.currentConditionSymbol)
-                    .font(.system(size: 32))
-                    .foregroundStyle(.white)
-                    .symbolRenderingMode(.multicolor)
-
-                Text(formattedTemp(data.currentTemperature))
-                    .font(.system(size: 38, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .minimumScaleFactor(0.7)
-            }
-
-            Text(data.currentConditionDescription)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.5))
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 8) {
-                ScoreRing(score: data.outdoorScore, size: 30, lineWidth: 3)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(WidgetL10n.text("widget_outdoor_label"))
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.4))
-                    Text(WidgetL10n.text("widget_score_label"))
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.7))
-                }
-
-                Spacer(minLength: 0)
-
-                let ago = timeAgoText(from: data.lastUpdated)
-                if !ago.isEmpty {
-                    HStack(spacing: 3) {
-                        Image(systemName: "clock.fill")
-                            .font(.system(size: 7))
-                        Text(ago)
-                    }
-                    .font(.system(size: 8, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.3))
-                }
-            }
-        }
-        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
+}
 
-    private func forecastPanel(data: WeatherWidgetData) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(WidgetL10n.text("widget_forecast_title"))
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.4))
-                .textCase(.uppercase)
-                .padding(.bottom, 8)
-
-            ForEach(Array(data.dailyForecasts.prefix(4).enumerated()), id: \.element.id) { index, day in
-                HStack(spacing: 6) {
-
-                    Text(day.isToday ? WidgetL10n.text("widget_today") : String(day.dayName.prefix(3)))
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 30, alignment: .leading)
-
-                    Image(systemName: day.conditionSymbol)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .frame(width: 14)
-
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(.white.opacity(0.08))
-                                .frame(height: 3)
-                            Capsule()
-                                .fill(scoreColor(day.outdoorScore))
-                                .frame(width: max(geo.size.width * CGFloat(day.outdoorScore) / 100.0, 2), height: 3)
-                        }
-                    }
-                    .frame(height: 3)
-
-                    Text(formattedTemp(day.lowTemp))
-                        .font(.system(size: 10, weight: .regular, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.4))
-                        .frame(width: 26, alignment: .trailing)
-
-                    Text(formattedTemp(day.highTemp))
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 26, alignment: .trailing)
-                }
-
-                if index < min(data.dailyForecasts.count, 4) - 1 {
-                    Divider()
-                        .overlay(.white.opacity(0.06))
-                        .padding(.vertical, 3)
-                }
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+private func emptyContent(for state: WidgetEmptyState?) -> EmptyWidget {
+    switch state {
+    case .configurationError:
+        EmptyWidget(title: WidgetL10n.text("widget_config_error"), message: WidgetL10n.text("widget_config_error_msg"))
+    case .corruptedData:
+        EmptyWidget(title: WidgetL10n.text("widget_corrupted_title"), message: WidgetL10n.text("widget_corrupted_msg"))
+    default:
+        EmptyWidget(title: WidgetL10n.text("widget_waiting_title"), message: WidgetL10n.text("widget_waiting_msg"))
     }
 }
+
+// MARK: - Small
 
 struct ForeWizWidgetSmallView: View {
     let entry: ForeWizWidgetEntry
 
     var body: some View {
         if let data = entry.widgetData {
-            VStack(spacing: 0) {
-
-                Text(data.locationName)
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
-
-                Image(systemName: data.currentConditionSymbol)
-                    .font(.system(size: 32))
-                    .foregroundStyle(.white)
-                    .symbolRenderingMode(.multicolor)
-
-                Text(formattedTemp(data.currentTemperature))
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-
-                Text(data.currentConditionDescription)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
-
-                HStack(spacing: 4) {
-                    ScoreRing(score: data.outdoorScore, size: 26, lineWidth: 2.5)
-                    Text(WidgetL10n.text("widget_score_label"))
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.45))
+            let verdict = entry.verdict ?? fallbackVerdict(data, at: entry.date)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    SignalChip(verdict: verdict)
+                    Spacer()
+                    Image(systemName: entry.hours.first?.symbolName ?? data.currentConditionSymbol)
+                        .symbolRenderingMode(.multicolor)
+                        .font(.system(size: 15))
                 }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .containerBackground(for: .widget) {
-                glassBackground()
-            }
-            .widgetURL(URL(string: "forewiz://home"))
-            .overlay(alignment: .topTrailing) {
-                if entry.emptyState == .staleData {
-                    StaleBadge()
-                        .padding(6)
+                Spacer(minLength: 6)
+                Text(verdict.headline)
+                    .font(W.display(19))
+                    .foregroundStyle(W.ink)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
+                Text(verdict.detail)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(W.color(for: verdict))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 2)
+                Spacer(minLength: 6)
+                HStack(alignment: .lastTextBaseline) {
+                    Text(temp(entry.hours.first?.temperatureCelsius ?? data.currentTemperature))
+                        .font(.system(size: 26, weight: .light).width(.expanded))
+                        .foregroundStyle(W.ink)
+                    Spacer()
+                    if entry.emptyState == .staleData {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(W.soft)
+                    } else {
+                        Text(entry.hoursLocation ?? data.locationName)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(W.soft)
+                            .lineLimit(1)
+                    }
                 }
             }
         } else {
-            emptySmallView(for: entry.emptyState)
-                .containerBackground(for: .widget) {
-                    glassBackground()
-                }
-                .widgetURL(URL(string: "forewiz://home"))
-        }
-    }
-
-    @ViewBuilder
-    private func emptySmallView(for state: WidgetEmptyState?) -> some View {
-        switch state {
-        case .awaitingFirstData, .none:
-            EmptyPlaceholderView(
-                icon: "cloud.sun.fill",
-                title: WidgetL10n.text("widget_waiting_title"),
-                message: WidgetL10n.text("widget_waiting_msg")
-            )
-
-        case .configurationError:
-            EmptyPlaceholderView(
-                icon: "gearshape.fill",
-                title: WidgetL10n.text("widget_config_error"),
-                message: WidgetL10n.text("widget_config_error_msg")
-            )
-
-        case .corruptedData:
-            EmptyPlaceholderView(
-                icon: "arrow.triangle.2.circlepath",
-                title: WidgetL10n.text("widget_corrupted_title"),
-                message: WidgetL10n.text("widget_corrupted_msg")
-            )
-
-        case .staleData:
-            EmptyPlaceholderView(
-                icon: "clock.fill",
-                title: WidgetL10n.text("widget_stale_title"),
-                message: WidgetL10n.text("widget_stale_msg")
-            )
+            emptyContent(for: entry.emptyState)
         }
     }
 }
+
+// MARK: - Medium
+
+struct ForeWizWidgetMediumView: View {
+    let entry: ForeWizWidgetEntry
+
+    var body: some View {
+        if let data = entry.widgetData {
+            let verdict = entry.verdict ?? fallbackVerdict(data, at: entry.date)
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 6) {
+                        SignalChip(verdict: verdict)
+                        Text(entry.hoursLocation ?? data.locationName)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(W.soft)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Text(verdict.headline)
+                        .font(W.display(20))
+                        .foregroundStyle(W.ink)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(2)
+                    Text(verdict.detail)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(W.color(for: verdict))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.top, 2)
+                    Spacer(minLength: 4)
+                    HStack(alignment: .lastTextBaseline, spacing: 6) {
+                        Text(temp(entry.hours.first?.temperatureCelsius ?? data.currentTemperature))
+                            .font(.system(size: 28, weight: .light).width(.expanded))
+                            .foregroundStyle(W.ink)
+                        Image(systemName: entry.hours.first?.symbolName ?? data.currentConditionSymbol)
+                            .symbolRenderingMode(.multicolor)
+                            .font(.system(size: 14))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(WidgetL10n.text("w_next_hours"))
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1)
+                        .foregroundStyle(W.soft)
+                    let hours = Array(entry.hours.prefix(12))
+                    if hours.isEmpty {
+                        dailyFallback(data)
+                    } else {
+                        DotRibbon(hours: hours, rows: 7, dot: 4.5)
+                        HStack {
+                            Text(WidgetL10n.text("widget_today"))
+                                .foregroundStyle(W.go)
+                            Spacer()
+                            if hours.count > 6 { Text(W.time.string(from: hours[6].date)) }
+                            Spacer()
+                            if let last = hours.last { Text(W.time.string(from: last.date)) }
+                        }
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(W.soft)
+                        .monospacedDigit()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        } else {
+            emptyContent(for: entry.emptyState)
+        }
+    }
+
+    private func dailyFallback(_ data: WeatherWidgetData) -> some View {
+        VStack(spacing: 5) {
+            ForEach(data.dailyForecasts.prefix(4)) { day in
+                HStack(spacing: 6) {
+                    Text(day.dayName).frame(width: 30, alignment: .leading)
+                    Circle().fill(W.color(forScore: day.outdoorScore)).frame(width: 6, height: 6)
+                    Spacer()
+                    Text("\(temp(day.lowTemp)) / \(temp(day.highTemp))").monospacedDigit()
+                }
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(W.ink)
+            }
+        }
+    }
+}
+
+// MARK: - Accessories
 
 struct ForeWizWidgetInlineView: View {
     let entry: ForeWizWidgetEntry
 
     var body: some View {
         if let data = entry.widgetData {
-            HStack(spacing: 4) {
-                Image(systemName: data.currentConditionSymbol)
-                Text(formattedTemp(data.currentTemperature))
-                    .fontWeight(.bold)
-                Text("·")
-                    .foregroundStyle(.secondary)
-                Text(data.currentConditionDescription)
-            }
-            .widgetURL(URL(string: "forewiz://home"))
+            let verdict = entry.verdict ?? fallbackVerdict(data, at: entry.date)
+            Label("\(temp(entry.hours.first?.temperatureCelsius ?? data.currentTemperature)) · \(verdict.headline)", systemImage: entry.hours.first?.symbolName ?? data.currentConditionSymbol)
         } else {
-            Text("--°")
+            Text(WidgetL10n.text("widget_name"))
         }
     }
 }
@@ -425,17 +341,15 @@ struct ForeWizWidgetCircularView: View {
 
     var body: some View {
         if let data = entry.widgetData {
-            ZStack {
-                AccessoryWidgetBackground()
-                ScoreRing(score: data.outdoorScore, size: 48, lineWidth: 4)
+            let score = entry.hours.first?.score ?? data.outdoorScore
+            Gauge(value: Double(score), in: 0...100) {
+                Image(systemName: entry.hours.first?.symbolName ?? data.currentConditionSymbol)
+            } currentValueLabel: {
+                Text(temp(entry.hours.first?.temperatureCelsius ?? data.currentTemperature))
             }
-            .widgetURL(URL(string: "forewiz://home"))
+            .gaugeStyle(.accessoryCircular)
         } else {
-            ZStack {
-                AccessoryWidgetBackground()
-                Text("--")
-                    .font(.headline)
-            }
+            Image(systemName: "cloud.sun")
         }
     }
 }
@@ -445,63 +359,53 @@ struct ForeWizWidgetRectangularView: View {
 
     var body: some View {
         if let data = entry.widgetData {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Image(systemName: data.currentConditionSymbol)
-                        .font(.system(size: 14))
-                    Text(data.locationName)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
-                    Spacer()
-                    Text(formattedTemp(data.currentTemperature))
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
-                }
-
-                HStack(spacing: 6) {
-                    Text(data.currentConditionDescription)
-                        .font(.system(size: 11, weight: .regular, design: .rounded))
-                        .foregroundStyle(.secondary)
-
-                    Spacer()
-
-                    ScoreRing(score: data.outdoorScore, size: 22, lineWidth: 2.5)
-                    Text(WidgetL10n.text("widget_outdoor_label"))
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .widgetURL(URL(string: "forewiz://home"))
-        } else {
-            VStack(alignment: .leading) {
-                Text(WidgetL10n.text("widget_name"))
-                    .font(.headline)
-                Text(WidgetL10n.text("widget_waiting_msg"))
-                    .font(.subheadline)
+            let verdict = entry.verdict ?? fallbackVerdict(data, at: entry.date)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verdict.headline)
+                    .font(.system(size: 15, weight: .heavy).width(.expanded))
+                    .widgetAccentable()
+                Text(verdict.detail)
+                    .font(.system(size: 12, weight: .medium))
+                Text("\(temp(entry.hours.first?.temperatureCelsius ?? data.currentTemperature)) · \(entry.hoursLocation ?? data.locationName)")
+                    .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Text(WidgetL10n.text("widget_waiting_title"))
         }
     }
 }
 
-struct ForeWizWidgetEntryView: View {
-    var entry: ForeWizWidgetProvider.Entry
+// MARK: - Entry
 
-    @Environment(\.widgetFamily) var family
+struct ForeWizWidgetEntryView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ForeWizWidgetEntry
 
     var body: some View {
         switch family {
         case .systemSmall:
             ForeWizWidgetSmallView(entry: entry)
-        case .systemMedium, .systemLarge, .systemExtraLarge:
-            ForeWizWidgetMediumView(entry: entry)
+                .containerBackground(W.canvas, for: .widget)
         case .accessoryInline:
             ForeWizWidgetInlineView(entry: entry)
+                .containerBackground(.clear, for: .widget)
         case .accessoryCircular:
             ForeWizWidgetCircularView(entry: entry)
+                .containerBackground(.clear, for: .widget)
         case .accessoryRectangular:
             ForeWizWidgetRectangularView(entry: entry)
-        @unknown default:
+                .containerBackground(.clear, for: .widget)
+        default:
             ForeWizWidgetMediumView(entry: entry)
+                .containerBackground(W.canvas, for: .widget)
         }
     }
+}
+
+#Preview(as: .systemMedium) {
+    ForeWizWidget()
+} timeline: {
+    ForeWizWidgetEntry.awaitingFirstData
 }

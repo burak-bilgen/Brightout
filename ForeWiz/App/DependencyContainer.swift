@@ -28,11 +28,10 @@ final class DependencyContainer {
     let updateUserPreferencesUseCase: UpdateUserPreferencesUseCase
     let scheduleSmartNotificationsUseCase: ScheduleSmartNotificationsUseCase
 
-    let healthRepository: HealthRepository
 
     let severeWeatherAlertService: SevereWeatherAlertService
 
-    let wizPathService: WizPathService
+    let journeyPlanner: JourneyPlanner
     let locationService: LocationService
 
     let homeViewStateFactory: HomeViewStateFactory
@@ -51,7 +50,6 @@ final class DependencyContainer {
         weatherCacheRepository: WeatherCacheRepository,
         preferencesRepository: PreferencesRepository,
         notificationRepository: NotificationRepository,
-        healthRepository: HealthRepository,
         loadHomeRecommendationUseCase: LoadHomeRecommendationUseCase,
         completeOnboardingUseCase: CompleteOnboardingUseCase,
         updateUserPreferencesUseCase: UpdateUserPreferencesUseCase,
@@ -60,7 +58,7 @@ final class DependencyContainer {
         severeWeatherAlertService: SevereWeatherAlertService,
         weatherGradientService: WeatherGradientService,
         retryPolicy: NetworkRetryPolicy,
-        wizPathService: WizPathService,
+        journeyPlanner: JourneyPlanner,
         locationService: LocationService
     ) {
         self.environment = environment
@@ -74,7 +72,6 @@ final class DependencyContainer {
         self.weatherCacheRepository = weatherCacheRepository
         self.preferencesRepository = preferencesRepository
         self.notificationRepository = notificationRepository
-        self.healthRepository = healthRepository
         self.loadHomeRecommendationUseCase = loadHomeRecommendationUseCase
         self.completeOnboardingUseCase = completeOnboardingUseCase
         self.updateUserPreferencesUseCase = updateUserPreferencesUseCase
@@ -83,7 +80,7 @@ final class DependencyContainer {
         self.weatherGradientService = weatherGradientService
         self.retryPolicy = retryPolicy
         self.severeWeatherAlertService = severeWeatherAlertService
-        self.wizPathService = wizPathService
+        self.journeyPlanner = journeyPlanner
         self.locationService = locationService
         Self.instance = self
     }
@@ -112,16 +109,11 @@ final class DependencyContainer {
         let severeWeatherAlertService = SevereWeatherAlertService.shared
 
         let locationService = LocationService(timeout: 8.0)
-        let wizPathLocationSource = WizPathLocationServiceAdapter(locationService: locationService)
-        let wizPathWeatherSource = WizPathWeatherServiceAdapter(weatherRepository: weatherRepository, dateProvider: dateProvider)
-        let wizPathService = WizPathService(
-            weatherRepository: wizPathWeatherSource,
-            locationRepository: wizPathLocationSource
-        )
+        let journeyPlanner = JourneyPlanner(weather: MockJourneyWeatherSource())
+        JourneyServices.planner = journeyPlanner
 
         HapticEngine.shared.prepare()
 
-        let briefingService = WeatherBriefingService()
 
         let loadHomeRecommendationUseCase = DefaultLoadHomeRecommendationUseCase(
             locationRepository: locationRepository,
@@ -129,8 +121,7 @@ final class DependencyContainer {
             weatherCacheRepository: weatherCacheRepository,
             preferencesRepository: preferencesRepository,
             weatherDecisionEngine: weatherEngine,
-            dateProvider: dateProvider,
-            weatherBriefingService: briefingService
+            dateProvider: dateProvider
         )
         let completeOnboardingUseCase = DefaultCompleteOnboardingUseCase(
             preferencesRepository: preferencesRepository
@@ -147,7 +138,6 @@ final class DependencyContainer {
             throttlingService: throttlingService
         )
 
-        let healthRepository = MockHealthRepository()
 
         return DependencyContainer(
             environment: .simulator,
@@ -161,7 +151,6 @@ final class DependencyContainer {
             weatherCacheRepository: weatherCacheRepository,
             preferencesRepository: preferencesRepository,
             notificationRepository: notificationRepository,
-            healthRepository: healthRepository,
             loadHomeRecommendationUseCase: loadHomeRecommendationUseCase,
             completeOnboardingUseCase: completeOnboardingUseCase,
             updateUserPreferencesUseCase: updateUserPreferencesUseCase,
@@ -170,7 +159,7 @@ final class DependencyContainer {
             severeWeatherAlertService: severeWeatherAlertService,
             weatherGradientService: weatherGradientService,
             retryPolicy: retryPolicy,
-            wizPathService: wizPathService,
+            journeyPlanner: journeyPlanner,
             locationService: locationService
         )
     }
@@ -199,19 +188,11 @@ final class DependencyContainer {
         let retryPolicy = NetworkRetryPolicy.aggressive
         let severeWeatherAlertService = SevereWeatherAlertService.shared
 
-        let wizPathLocationSource = WizPathLocationServiceAdapter(locationService: locationService)
-        let wizPathWeatherSource = WizPathWeatherServiceAdapter(
-            weatherRepository: weatherRepository,
-            dateProvider: dateProvider
-        )
-        let wizPathService = WizPathService(
-            weatherRepository: wizPathWeatherSource,
-            locationRepository: wizPathLocationSource
-        )
+        let journeyPlanner = JourneyPlanner(weather: WeatherKitJourneyWeatherSource())
+        JourneyServices.planner = journeyPlanner
 
         HapticEngine.shared.prepare()
 
-        let briefingService = WeatherBriefingService()
 
         let loadHomeRecommendationUseCase = DefaultLoadHomeRecommendationUseCase(
             locationRepository: locationRepository,
@@ -219,8 +200,7 @@ final class DependencyContainer {
             weatherCacheRepository: weatherCacheRepository,
             preferencesRepository: preferencesRepository,
             weatherDecisionEngine: weatherEngine,
-            dateProvider: dateProvider,
-            weatherBriefingService: briefingService
+            dateProvider: dateProvider
         )
         let completeOnboardingUseCase = DefaultCompleteOnboardingUseCase(
             preferencesRepository: preferencesRepository
@@ -237,7 +217,6 @@ final class DependencyContainer {
             throttlingService: throttlingService
         )
 
-        let healthRepository = HealthKitRepository()
 
         return DependencyContainer(
             environment: .production,
@@ -251,7 +230,6 @@ final class DependencyContainer {
             weatherCacheRepository: weatherCacheRepository,
             preferencesRepository: preferencesRepository,
             notificationRepository: notificationRepository,
-            healthRepository: healthRepository,
             loadHomeRecommendationUseCase: loadHomeRecommendationUseCase,
             completeOnboardingUseCase: completeOnboardingUseCase,
             updateUserPreferencesUseCase: updateUserPreferencesUseCase,
@@ -260,7 +238,7 @@ final class DependencyContainer {
             severeWeatherAlertService: severeWeatherAlertService,
             weatherGradientService: weatherGradientService,
             retryPolicy: retryPolicy,
-            wizPathService: wizPathService,
+            journeyPlanner: journeyPlanner,
             locationService: locationService
         )
     }

@@ -18,5 +18,9 @@ let package = Package(
             name: "WizPathKit",
             dependencies: []
         ),
+        .testTarget(
+            name: "WizPathKitTests",
+            dependencies: ["WizPathKit"]
+        ),
     ]
 )

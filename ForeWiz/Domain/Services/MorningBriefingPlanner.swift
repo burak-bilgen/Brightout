@@ -1,4 +1,5 @@
 import Foundation
+import WizPathKit
 
 enum MorningBriefingPlanner {
 
@@ -42,7 +43,7 @@ enum MorningBriefingPlanner {
             id: NotificationPlanHelpers.stableID(category: .morningBriefing, fireDate: fireDate, calendar: calendar),
             category: .morningBriefing,
             fireDate: fireDate,
-            title: L10n.text("notification_morning_title"),
+            title: title(for: recommendation.outdoorDecision),
             body: body,
             priority: 70,
             reason: "morning_weather_summary"
@@ -54,6 +55,8 @@ enum MorningBriefingPlanner {
         commuteService: CommuteRouteService?
     ) async -> CommuteBriefing? {
         guard let commuteService = commuteService else { return nil }
+        // The commute line plans a real route, which is a Plus feature.
+        guard UserDefaults(suiteName: AppKeys.appGroupSuiteName)?.bool(forKey: "plus_active") == true else { return nil }
         guard let home = profile.homeLocation, let work = profile.workLocation else { return nil }
 
         return await commuteService.commuteBriefing(
@@ -64,41 +67,17 @@ enum MorningBriefingPlanner {
     }
 
     private static func buildCommuteSection(_ briefing: CommuteBriefing) -> String {
-        guard briefing.weatherAtOrigin != "N/A" else {
-            return L10n.text("notif_morning_commute_same")
+        L10n.formatted("notif_morning_commute_line", briefing.destinationName, briefing.headline, briefing.detail)
+    }
+
+    /// The title carries the verdict, so the notification says something even when it's only glanced at.
+    private static func title(for decision: OutdoorDecision) -> String {
+        switch decision {
+        case .good: L10n.text("notif_morning_title_good")
+        case .moderate: L10n.text("notif_morning_title_moderate")
+        case .risky: L10n.text("notif_morning_title_risky")
+        case .avoid: L10n.text("notif_morning_title_avoid")
         }
-
-        var lines: [String] = []
-
-        lines.append(L10n.text("notif_morning_commute"))
-
-        if briefing.routeHazards.isEmpty {
-            lines.append(String(
-                format: L10n.text("notif_morning_commute_body"),
-                briefing.summary
-            ))
-        } else {
-            let hazardsStr = briefing.routeHazards.joined(separator: "; ")
-            lines.append(String(
-                format: L10n.text("notif_morning_commute_hazards"),
-                hazardsStr
-            ))
-        }
-
-        lines.append(String(
-            format: L10n.text("notif_morning_commute_origin"),
-            briefing.weatherAtOrigin
-        ))
-        lines.append(String(
-            format: L10n.text("notif_morning_commute_dest"),
-            briefing.weatherAtDestination
-        ))
-        lines.append(String(
-            format: L10n.text("notif_morning_commute_rec"),
-            briefing.recommendation
-        ))
-
-        return lines.joined(separator: "\n")
     }
 
     private static func buildBody(
@@ -109,38 +88,32 @@ enum MorningBriefingPlanner {
     ) -> String {
         var parts: [String] = []
 
-        switch recommendation.outdoorDecision {
-        case .good:
-            parts.append(L10n.text("notif_morning_good"))
-        case .moderate:
-            parts.append(L10n.text("notif_morning_moderate"))
-        case .risky:
-            parts.append(L10n.text("notif_morning_risky"))
-        case .avoid:
-            parts.append(L10n.text("notif_morning_avoid"))
+        if let window = recommendation.bestOutdoorWindow, window.end > now {
+            let key = recommendation.outdoorDecision == .good ? "notif_morning_window_good" : "notif_morning_window_ok"
+            parts.append(L10n.formatted(key, window.shortDisplayText))
         }
 
-        if let window = recommendation.bestOutdoorWindow, window.end > now {
-            let timeInfo = window.shortDisplayText
-            switch recommendation.outdoorDecision {
-            case .good:
-                parts.append(String(format: L10n.text("notif_morning_window_good"), timeInfo))
-            default:
-                parts.append(String(format: L10n.text("notif_morning_window_ok"), timeInfo))
-            }
+        if let activity = recommendation.bestActivityWindows.first(where: {
+            $0.activityType != .goingOutside && $0.bestWindow.end > now && $0.score.rawValue >= 60
+        }) {
+            parts.append(L10n.formatted("notif_morning_activity", activity.activityType.localizedTitle, activity.bestWindow.shortDisplayText))
         }
 
         if let risk = recommendation.risks.first(where: { $0.severity >= .high }) {
-            let riskTip = actionTip(for: risk)
-            if let window = recommendation.bestOutdoorWindow, window.end > now {
-                parts.append(String(format: L10n.text("notif_morning_risk_with_tip"), risk.title, riskTip))
-            } else {
-                parts.append(String(format: L10n.text("notif_morning_risk_only"), risk.title, riskTip))
-            }
+            parts.append(L10n.formatted("notif_morning_risk", actionTip(for: risk)))
         }
 
         if let briefing = commuteBriefing {
             parts.append(buildCommuteSection(briefing))
+        }
+
+        if parts.isEmpty {
+            switch recommendation.outdoorDecision {
+            case .good: parts.append(L10n.text("notif_morning_body_good"))
+            case .moderate: parts.append(L10n.text("notif_morning_body_moderate"))
+            case .risky: parts.append(L10n.text("notif_morning_body_risky"))
+            case .avoid: parts.append(L10n.text("notif_morning_body_avoid"))
+            }
         }
 
         return parts.joined(separator: " ")

@@ -76,7 +76,7 @@ struct WeatherWidgetData: Codable, Equatable, Sendable {
         loadDetailed().data
     }
 
-    private static func decryptWidgetData(_ data: Data) throws -> Data {
+    static func decryptWidgetData(_ data: Data) throws -> Data {
         let key = loadEncryptionKey() ?? deterministicKey()
         let sealedBox = try AES.GCM.SealedBox(combined: data)
         return try AES.GCM.open(sealedBox, using: key)
@@ -108,4 +108,71 @@ struct WidgetDailyForecast: Codable, Equatable, Sendable, Identifiable {
     let outdoorScore: Int
     let isToday: Bool
     let precipitationChance: Double
+}
+
+/// Hourly scores written by the app (see WidgetHoursStore in the app target).
+struct WidgetHours: Codable, Equatable, Sendable {
+    let locationName: String
+    let hours: [Hour]
+    let writtenAt: Date
+
+    struct Hour: Codable, Equatable, Sendable {
+        let date: Date
+        let score: Int
+        let temperatureCelsius: Double
+        let symbolName: String
+        let precipitationChance: Double
+    }
+
+    static let key = "com.forewiz.widget.hours.v1"
+
+    static func load() -> WidgetHours? {
+        guard let defaults = UserDefaults(suiteName: WeatherWidgetData.appGroupSuiteName),
+              let sealed = defaults.data(forKey: key),
+              let data = try? WeatherWidgetData.decryptWidgetData(sealed) else { return nil }
+        return try? JSONDecoder().decode(WidgetHours.self, from: data)
+    }
+
+    /// Hours from the one containing `date` onward.
+    func upcoming(from date: Date) -> [Hour] {
+        hours.filter { $0.date.addingTimeInterval(3600) > date }
+    }
+}
+
+/// Same rule as the app's DayVerdict: 65+ is a good hour; a window counts if it opens within 16 hours.
+struct WidgetVerdict: Equatable {
+    enum Kind: Equatable {
+        case go(until: Date)
+        case wait(from: Date)
+        case skip
+    }
+
+    let kind: Kind
+    let score: Int
+
+    static let goodThreshold = 65
+
+    static func make(hours: [WidgetHours.Hour], at now: Date) -> WidgetVerdict? {
+        guard let first = hours.first else { return nil }
+        if first.score >= goodThreshold {
+            var end = first.date.addingTimeInterval(3600)
+            for hour in hours.dropFirst() {
+                guard hour.score >= goodThreshold else { break }
+                end = hour.date.addingTimeInterval(3600)
+            }
+            return WidgetVerdict(kind: .go(until: end), score: first.score)
+        }
+        if let next = hours.first(where: { $0.score >= goodThreshold && $0.date.timeIntervalSince(now) <= 16 * 3600 }) {
+            return WidgetVerdict(kind: .wait(from: next.date), score: first.score)
+        }
+        return WidgetVerdict(kind: .skip, score: first.score)
+    }
+
+    var signal: String {
+        switch kind {
+        case .go: "go"
+        case .wait: "wait"
+        case .skip: "skip"
+        }
+    }
 }

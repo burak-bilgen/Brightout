@@ -5,24 +5,26 @@ struct ForeWizWidgetProvider: TimelineProvider {
     typealias Entry = ForeWizWidgetEntry
 
     func placeholder(in context: Context) -> Entry {
-        .awaitingFirstData
+        .sample
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
         let entry = entryFromCache(at: Date())
-        completion(entry)
+        completion(context.isPreview && !entry.hasData ? .sample : entry)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let now = Date()
         let entry = entryFromCache(at: now)
 
+        // One entry per hour boundary: the verdict moves with the clock even when the app hasn't run.
         var entries: [ForeWizWidgetEntry] = [entry]
         let calendar = Calendar.current
-        for i in 1...3 {
-            if let nextDate = calendar.date(byAdding: .minute, value: i * 30, to: now) {
-                let nextEntry = entryFromCache(at: nextDate)
-                entries.append(nextEntry)
+        if let nextHour = calendar.nextDate(after: now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime) {
+            for i in 0..<6 {
+                if let date = calendar.date(byAdding: .hour, value: i, to: nextHour) {
+                    entries.append(entryFromCache(at: date))
+                }
             }
         }
 
@@ -33,14 +35,15 @@ struct ForeWizWidgetProvider: TimelineProvider {
 
     private func entryFromCache(at date: Date = Date()) -> ForeWizWidgetEntry {
         let result = WeatherWidgetData.loadDetailed()
+        let hours = WidgetHours.load()
 
         switch result {
         case .success(let data):
-            return .with(data: data, at: date, isStale: false)
+            return .with(data: data, at: date, isStale: false, hours: hours)
 
         case .stale(let data, _):
 
-            return .with(data: data, at: date, isStale: true)
+            return .with(data: data, at: date, isStale: true, hours: hours)
 
         case .noSuite:
             return .configurationError

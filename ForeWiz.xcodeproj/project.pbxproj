@@ -15,9 +15,7 @@
 		67564F402FD17827009899D6 /* WizPathKit in Frameworks */ = {isa = PBXBuildFile; productRef = 67564F3F2FD17827009899D6 /* WizPathKit */; };
 		81577DD945414BF39FE19D55 /* WidgetLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A551890B6D02452D94CF2556 /* WidgetLocalization.swift */; };
 		8857A0861617D03FE3A2F893 /* WeatherWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4934CEF03C1F8AFB1D8CD0 /* WeatherWidgetData.swift */; };
-		A1B2C3D4E5F6A7B8C9D0E1F4 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6A7B8C9D0E1F3 /* GoogleMobileAds */; };
 		ABF91AE18F5E47C491258AB9 /* WizPathKit in Frameworks */ = {isa = PBXBuildFile; productRef = 602DB7FA0C674B51B697523A /* WizPathKit */; };
-		B7D4C6A8E2F14A29901BC001 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = B7D4C6A8E2F14A29901BC003 /* GoogleUserMessagingPlatform */; };
 		B7D4C6A8E2F14A29901BC005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B7D4C6A8E2F14A29901BC004 /* PrivacyInfo.xcprivacy */; };
 		CF1EBD77B318F138E0340411 /* ForeWizWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529B75580BA0BED5EF21E057 /* ForeWizWidgets.swift */; };
 		D89F44D3F29829B0131566E4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4E49C9E979C0B1315F9DFF77 /* Foundation.framework */; };
@@ -150,8 +148,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				ABF91AE18F5E47C491258AB9 /* WizPathKit in Frameworks */,
-				A1B2C3D4E5F6A7B8C9D0E1F4 /* GoogleMobileAds in Frameworks */,
-				B7D4C6A8E2F14A29901BC001 /* GoogleUserMessagingPlatform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,7 +263,6 @@
 				67305E722F9E05210034CAA8 /* Frameworks */,
 				67305E732F9E05210034CAA8 /* Resources */,
 				67A871092FAF23C4005B23F5 /* Embed Foundation Extensions */,
-				AABBCCDDEEFF001122334456 /* Generate dSYMs for SPM frameworks */,
 			);
 			buildRules = (
 			);
@@ -280,8 +275,6 @@
 			);
 			name = ForeWiz;
 			packageProductDependencies = (
-				A1B2C3D4E5F6A7B8C9D0E1F3 /* GoogleMobileAds */,
-				B7D4C6A8E2F14A29901BC003 /* GoogleUserMessagingPlatform */,
 				602DB7FA0C674B51B697523A /* WizPathKit */,
 			);
 			productName = ForeWiz;
@@ -391,8 +384,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				8671DBB5C9BD4E30B82824EF /* XCLocalSwiftPackageReference "Packages/WizPathKit" */,
-				A1B2C3D4E5F6A7B8C9D0E1F2 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
-				B7D4C6A8E2F14A29901BC002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 67305E762F9E05210034CAA8 /* Products */;
@@ -697,7 +688,6 @@
 				CURRENT_PROJECT_VERSION = 9;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = Z8P38BHKU6;
-				STRIP_STYLE = debugging;
 				ENABLE_PREVIEWS = YES;
 				GAD_APPLICATION_IDENTIFIER = "";
 				GAD_BANNER_AD_UNIT_ID = "";
@@ -728,6 +718,7 @@
 				PRODUCT_NAME = ForeWiz;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRIP_STYLE = debugging;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
@@ -834,7 +825,7 @@
 				INFOPLIST_FILE = ForeWizLiveActivity/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ForeWizLiveActivity;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -867,7 +858,7 @@
 				INFOPLIST_FILE = ForeWizLiveActivity/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ForeWizLiveActivity;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -995,25 +986,6 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		A1B2C3D4E5F6A7B8C9D0E1F2 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 13.0.0;
-			};
-		};
-		B7D4C6A8E2F14A29901BC002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 3.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
 		602DB7FA0C674B51B697523A /* WizPathKit */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1025,35 +997,7 @@
 			package = 8671DBB5C9BD4E30B82824EF /* XCLocalSwiftPackageReference "Packages/WizPathKit" */;
 			productName = WizPathKit;
 		};
-		A1B2C3D4E5F6A7B8C9D0E1F3 /* GoogleMobileAds */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1B2C3D4E5F6A7B8C9D0E1F2 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
-			productName = GoogleMobileAds;
-		};
-		B7D4C6A8E2F14A29901BC003 /* GoogleUserMessagingPlatform */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B7D4C6A8E2F14A29901BC002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
-			productName = GoogleUserMessagingPlatform;
-		};
 /* End XCSwiftPackageProductDependency section */
-		AABBCCDDEEFF001122334456 /* Generate dSYMs for SPM frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Generate dSYMs for SPM frameworks";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "cd \"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\nfor f in GoogleMobileAds.framework UserMessagingPlatform.framework; do\n  if [ -d \"$f\" ] \&\& [ ! -d \"${f}.dSYM\" ]; then\n    dsymutil \"${f}\" -o \"${f}.dSYM\" 2>/dev/null || true\n  fi\ndone\n";
-		};
 	};
 	rootObject = 67305E6D2F9E05210034CAA8 /* Project object */;
 }

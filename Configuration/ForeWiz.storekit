@@ -1,0 +1,73 @@
+{
+  "identifier" : "4F1C2B7A",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "5A6D1E20",
+      "localizations" : [],
+      "name" : "ForeWiz Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "14.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "6C2F9A11",
+          "introductoryOffer" : {
+            "internalID" : "7D3E0B22",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Every Plus feature, billed once a year.",
+              "displayName" : "ForeWiz Plus Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "bilgenworks.forewiz.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Plus Yearly",
+          "subscriptionGroupID" : "5A6D1E20",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "1.99",
+          "familyShareable" : true,
+          "groupNumber" : 2,
+          "internalID" : "8E4F1C33",
+          "localizations" : [
+            {
+              "description" : "Every Plus feature, billed monthly.",
+              "displayName" : "ForeWiz Plus Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "bilgenworks.forewiz.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Plus Monthly",
+          "subscriptionGroupID" : "5A6D1E20",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -1,62 +1,52 @@
 import SwiftUI
-import AppTrackingTransparency
 import WizPathKit
 
+/// Three pages: what ForeWiz is, where you are, what you do outside.
+/// Home and work are optional here and live in Settings for later.
 struct OnboardingView: View {
     @Bindable var viewModel: OnboardingViewModel
     let existingProfile: UserComfortProfile
     let onCompleted: (UserComfortProfile) async throws -> Void
 
+    @State private var page = 0
     @State private var isCompleting = false
-    @State private var pageAppeared = false
     @State private var showCitySearchSheet = false
-    @State private var showHomePicker = false
-    @State private var showWorkPicker = false
     @State private var languageRefreshID = UUID()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let sky = SkyPalette.make(phase: .dawn, mood: .clear)
+    private let pageCount = 3
 
     var body: some View {
         ZStack {
-            LiquidOrbBackground(palette: .clearSky)
-                .ignoresSafeArea()
+            PulseBackground()
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 22) {
-                    welcomeSection
-                        .padding(.top, 48)
+            VStack(spacing: 0) {
+                topBar
+                    .padding(.horizontal, 22)
+                    .padding(.top, 8)
 
-                    preferencesSection
-                        .padding(.bottom, 8)
-
-                    permissionsSection
-                        .padding(.bottom, 8)
-
-                    locationSetupSection
-                        .padding(.bottom, 8)
-
-                    startButton
-                        .padding(.bottom, 32)
+                TabView(selection: $page) {
+                    introPage.tag(0)
+                    placePage.tag(1)
+                    activitiesPage.tag(2)
                 }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .animation(PulseMotion.settle, value: page)
                 .id(languageRefreshID)
-                .padding(.horizontal, 20)
+
+                bottomBar
+                    .padding(.horizontal, 22)
+                    .padding(.bottom, 12)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationBarHidden(true)
-        .onAppear { animatePage() }
-        .alert(L10n.text("tracking_settings_disabled_title"), isPresented: $viewModel.showTrackingSettingsAlert) {
-            Button(L10n.text("action_open_settings")) {
-                openSystemTrackingSettings()
-            }
-            Button(L10n.text("action_cancel"), role: .cancel) {
-                viewModel.dismissTrackingSettingsAlert()
-            }
-        } message: {
-            Text(L10n.text("tracking_settings_disabled_message"))
-        }
+        .environment(\.sky, sky)
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $showCitySearchSheet) {
             ModernAddLocationView { location in
                 viewModel.addManualLocation(location)
             }
+            .darkSurface()
         }
         .onChange(of: viewModel.locationStatus) { _, new in
             if new == .authorized {
@@ -66,669 +56,337 @@ struct OnboardingView: View {
             }
         }
         .onChange(of: viewModel.notificationStatus) { _, new in
-            if new == .authorized || new == .provisional {
-                HapticEngine.shared.success()
-            }
-        }
-        .onChange(of: viewModel.trackingStatus) { _, new in
-            if new == .authorized {
-                HapticEngine.shared.success()
-            } else if new == .denied {
-                HapticEngine.shared.warning()
-            }
+            if new == .authorized || new == .provisional { HapticEngine.shared.success() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .appLanguageDidChange)) { _ in
             languageRefreshID = UUID()
         }
     }
 
-    private func animatePage() {
-        withAnimation(AppTheme.slowEaseOut) {
-            pageAppeared = true
-        }
-    }
+    // MARK: Chrome
 
-    private var welcomeSection: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(AppTheme.liquidAccent.opacity(0.12))
-                    .frame(width: 80, height: 80)
-                    .blur(radius: 8)
-                Circle()
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
-                    .frame(width: 72, height: 72)
-                Image(systemName: "cloud.sun.fill")
-                    .font(.system(size: 34, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(AppTheme.liquidAccent)
-            }
-            .floating(amplitude: 7, duration: 3.5)
-            .staggerEntrance(index: 0, appeared: pageAppeared)
-
-            Text(L10n.text("onboarding_welcome_title"))
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .staggerEntrance(index: 1, appeared: pageAppeared)
-
-            Text(L10n.text("onboarding_welcome_subtitle"))
-                .font(.system(size: 15, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.45))
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .padding(.horizontal, 16)
-                .staggerEntrance(index: 2, appeared: pageAppeared)
-        }
-    }
-
-    private var preferencesSection: some View {
-        LiquidGlassCard(accentColor: .liquidAccent, innerPadding: 14) {
-            VStack(alignment: .leading, spacing: 14) {
-                sectionLabel(icon: "globe", text: L10n.text("settings_language"))
-
-                HStack(spacing: 8) {
-                    ForEach(AppLanguage.allCases, id: \.self) { lang in
-                        let selected = viewModel.selectedLanguage == lang
-                        Button {
-                            HapticEngine.shared.selectionChanged()
-                            withAnimation(AppTheme.cardSpring) {
-                                viewModel.selectLanguage(lang)
-                            }
-                        } label: {
-                            Text(lang.localizedTitle)
-                                .font(.system(size: 14, weight: selected ? .bold : .medium, design: .rounded))
-                                .foregroundStyle(selected ? Color.liquidAccent : .white.opacity(0.45))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(
-                                    selected
-                                        ? Color.liquidAccent.opacity(0.12)
-                                        : .white.opacity(0.04),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(selected ? Color.liquidAccent.opacity(0.35) : .white.opacity(0.06), lineWidth: 1)
-                                )
-                        }
-                        .contentShape(Rectangle())
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .staggerEntrance(index: 3, appeared: pageAppeared)
-    }
-
-    @ViewBuilder
-    private var permissionsSection: some View {
-        LiquidGlassCard(accentColor: AppTheme.liquidAccent, innerPadding: 14) {
-            VStack(spacing: 10) {
-                sectionLabel(icon: "lock.shield.fill", text: L10n.text("permissions"))
-
-                PermissionRow(
-                    icon: "location.fill",
-                    color: AppTheme.liquidAccent,
-                    title: L10n.text("location"),
-                    subtitle: L10n.text("required_for_local_weather"),
-                    isGranted: viewModel.locationStatus == .authorized,
-                    isDenied: viewModel.locationStatus == .denied || viewModel.locationStatus == .restricted,
-                    isRequired: true
-                ) {
-                    viewModel.requestLocationPermission()
-                }
-
-                PermissionRow(
-                    icon: "bell.badge.fill",
-                    color: AppTheme.sunshine,
-                    title: L10n.text("notifications"),
-                    subtitle: L10n.text("for_timely_reminders"),
-                    isGranted: viewModel.notificationStatus == .authorized || viewModel.notificationStatus == .provisional,
-                    isDenied: false,
-                    isRequired: false
-                ) {
-                    viewModel.requestNotificationPermission()
-                }
-
-                PermissionRow(
-                    icon: "hand.raised.fill",
-                    color: .purple,
-                    title: L10n.text("permission_tracking"),
-                    subtitle: L10n.text("permission_tracking_subtitle"),
-                    isGranted: viewModel.trackingStatus == .authorized,
-                    isDenied: viewModel.trackingStatus == .denied,
-                    isRequired: false
-                ) {
-                    viewModel.requestTrackingPermission()
-                }
-
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color.purple.opacity(0.8))
-                        .padding(.top, 1)
-
-                    Text(L10n.text("permission_tracking_tooltip"))
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.4))
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.purple.opacity(0.04))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Color.purple.opacity(0.12), lineWidth: 0.5)
-                )
-                .padding(.top, 4)
-            }
-        }
-        .staggerEntrance(index: 4, appeared: pageAppeared)
-
-        if viewModel.locationStatus == .denied || viewModel.locationStatus == .restricted {
-            LiquidGlassCard(accentColor: AppTheme.ember, innerPadding: 16) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) {
-                        ZStack {
-                            Circle()
-                                .fill(AppTheme.ember.opacity(0.12))
-                                .frame(width: 38, height: 38)
-                            Image(systemName: "mappin.slash.circle.fill")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(AppTheme.ember)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.text("onboarding_fallback_city_title"))
-                                .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
-                            Text(L10n.text("onboarding_fallback_city_subtitle"))
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.55))
-                                .lineLimit(3)
-                        }
-                    }
-
-                    Divider()
-                        .background(Color.white.opacity(0.06))
-
-                    let chosenCities = viewModel.profile.savedLocations.filter { $0.id != "current-location" }
-                    if let firstCity = chosenCities.first {
-                        HStack {
-                            Image(systemName: "mappin.circle.fill")
-                                .font(.system(size: 15))
-                                .foregroundStyle(AppTheme.success)
-                            Text(firstCity.name)
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.white)
-                            if !firstCity.address.isEmpty {
-                                Text(verbatim: "(\(firstCity.address))")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.white.opacity(0.4))
-                                    .lineLimit(1)
-                            }
-                            Spacer()
-                            Button {
-                                HapticEngine.shared.medium()
-                                showCitySearchSheet = true
-                            } label: {
-                                Text(L10n.text("action_change"))
-                                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                                    .foregroundStyle(AppTheme.liquidAccent)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(AppTheme.liquidAccent.opacity(0.1), in: Capsule())
-                                    .overlay(Capsule().stroke(AppTheme.liquidAccent.opacity(0.25), lineWidth: 1))
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    } else {
-                        Button {
-                            HapticEngine.shared.medium()
-                            showCitySearchSheet = true
-                        } label: {
-                            HStack {
-                                Spacer()
-                                Image(systemName: "magnifyingglass")
-                                    .font(.system(size: 14, weight: .semibold))
-                                Text(L10n.text("onboarding_select_city_btn"))
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                                Spacer()
-                            }
-                            .foregroundStyle(.white)
-                            .frame(height: 44)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(AppTheme.liquidAccent.opacity(0.12))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(AppTheme.liquidAccent.opacity(0.35), lineWidth: 1)
-                            )
-                        }
-                        .buttonStyle(PressScaleButtonStyle(scale: 0.98))
-                    }
-                }
-            }
-            .staggerEntrance(index: 5, appeared: pageAppeared)
-        }
-
-        if let error = viewModel.errorMessage {
-            Text(error)
-                .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundStyle(AppTheme.coral)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 8)
-        }
-    }
-
-    private var locationSetupSection: some View {
-        LiquidGlassCard(accentColor: .liquidAccent, innerPadding: 14) {
-            VStack(alignment: .leading, spacing: 14) {
-                sectionLabel(icon: "mappin.and.ellipse", text: L10n.text("onboarding_location_step_title"))
-
-                Text(L10n.text("onboarding_location_step_subtitle"))
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineSpacing(2)
-
-                homeLocationRow
-                workLocationRow
-                commuteModeRow
-            }
-        }
-        .staggerEntrance(index: 5, appeared: pageAppeared)
-        .sheet(isPresented: $showHomePicker) {
-            NavigationStack {
-                ModernAddLocationView { location in
-                    viewModel.setHomeLocation(location)
-                }
-            }
-        }
-        .sheet(isPresented: $showWorkPicker) {
-            NavigationStack {
-                ModernAddLocationView { location in
-                    viewModel.setWorkLocation(location)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var homeLocationRow: some View {
-        if let home = viewModel.homeLocation {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppTheme.liquidAccent.opacity(0.12))
-                        .frame(width: 38, height: 38)
-                    Image(systemName: "house.fill")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(AppTheme.liquidAccent)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text("location_home"))
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                    Text(home.name)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Button {
-                    HapticEngine.shared.medium()
-                    viewModel.clearHomeLocation()
-                } label: {
-                    Text(L10n.text("action_clear"))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(AppTheme.ember)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(AppTheme.ember.opacity(0.1), in: Capsule())
-                        .overlay(Capsule().stroke(AppTheme.ember.opacity(0.25), lineWidth: 1))
-                }
-            }
-        } else {
-            Button {
-                HapticEngine.shared.medium()
-                showHomePicker = true
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.white.opacity(0.04))
-                            .frame(width: 38, height: 38)
-                        Image(systemName: "house.fill")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.3))
-                    }
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.text("onboarding_set_home_title"))
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Text(L10n.text("action_skip"))
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.35))
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(.white.opacity(0.04), in: Capsule())
-                    .overlay(Capsule().stroke(.white.opacity(0.1), lineWidth: 1))
-                }
-                .padding(10)
-                .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    @ViewBuilder
-    private var workLocationRow: some View {
-        if let work = viewModel.workLocation {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppTheme.liquidAccent.opacity(0.12))
-                        .frame(width: 38, height: 38)
-                    Image(systemName: "briefcase.fill")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(AppTheme.liquidAccent)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text("location_work"))
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                    Text(work.name)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Button {
-                    HapticEngine.shared.medium()
-                    viewModel.clearWorkLocation()
-                } label: {
-                    Text(L10n.text("action_clear"))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(AppTheme.ember)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(AppTheme.ember.opacity(0.1), in: Capsule())
-                        .overlay(Capsule().stroke(AppTheme.ember.opacity(0.25), lineWidth: 1))
-                }
-            }
-        } else {
-            Button {
-                HapticEngine.shared.medium()
-                showWorkPicker = true
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.white.opacity(0.04))
-                            .frame(width: 38, height: 38)
-                        Image(systemName: "briefcase.fill")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.3))
-                    }
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.text("onboarding_set_work_title"))
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Text(L10n.text("action_skip"))
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.35))
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(.white.opacity(0.04), in: Capsule())
-                    .overlay(Capsule().stroke(.white.opacity(0.1), lineWidth: 1))
-                }
-                .padding(10)
-                .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private var commuteModeRow: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.swap")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.45))
-                Text(L10n.text("settings_commute_mode"))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.45))
-                Spacer()
-            }
-
-            HStack(spacing: 8) {
-                ForEach(TravelMode.allCases, id: \.self) { mode in
-                    let selected = viewModel.commuteModeRaw == mode.rawValue
+    private var topBar: some View {
+        HStack {
+            Wordmark(size: 22)
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(AppLanguage.allCases, id: \.self) { language in
+                    let selected = viewModel.selectedLanguage == language
                     Button {
                         HapticEngine.shared.selectionChanged()
-                        withAnimation(AppTheme.cardSpring) {
-                            viewModel.setCommuteMode(mode)
-                        }
+                        viewModel.selectLanguage(language)
                     } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: mode.iconName)
-                                .font(.system(size: 16))
-                            Text(L10n.text(mode.localizedKey))
-                                .font(.system(size: 11, weight: selected ? .bold : .medium, design: .rounded))
-                        }
-                        .foregroundStyle(selected ? Color.liquidAccent : .white.opacity(0.45))
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(
-                            selected
-                                ? Color.liquidAccent.opacity(0.12)
-                                : .white.opacity(0.04),
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(selected ? Color.liquidAccent.opacity(0.35) : .white.opacity(0.06), lineWidth: 1)
-                        )
+                        Text((language.localeIdentifier ?? "en").uppercased(with: L10n.locale))
+                            .font(PulseType.label)
+                            .foregroundStyle(selected ? sky.paper : sky.ink)
+                            .frame(width: 38, height: 28)
+                            .background(selected ? sky.sun : .clear, in: Capsule())
                     }
-                    .contentShape(Rectangle())
-                    .buttonStyle(.plain)
+                    .buttonStyle(PulsePressStyle())
+                    .accessibilityLabel(language.localizedTitle)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
+            .padding(3)
+            .overlay(Capsule().stroke(sky.rule, lineWidth: 1))
         }
     }
 
-    private var startButton: some View {
-        Button {
-            HapticEngine.shared.medium()
-            guard !isCompleting else { return }
-            isCompleting = true
-            Task {
-                do {
-                    try await onCompleted(viewModel.makeProfile())
-                } catch {
-                    viewModel.setErrorMessage(AppError.persistenceFailed.userMessage)
-                    isCompleting = false
+    private var bottomBar: some View {
+        VStack(spacing: 18) {
+            HStack(spacing: 6) {
+                ForEach(0..<pageCount, id: \.self) { index in
+                    Capsule()
+                        .fill(index == page ? sky.ink : sky.rule)
+                        .frame(width: index == page ? 22 : 7, height: 7)
                 }
             }
-        } label: {
-            ZStack {
-                if isCompleting {
-                    PulsingDotsLoader(color: .white, dotSize: 8)
-                } else {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text(L10n.text("onboarding_activate"))
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
-                    }
-                    .foregroundStyle(.white)
-                }
+            .animation(PulseMotion.snappy, value: page)
+
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .font(PulseType.caption)
+                    .foregroundStyle(sky.skip)
+                    .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(
-                Group {
-                    if viewModel.canContinue {
-                        AnyView(
-                            LinearGradient(
-                                colors: [AppTheme.liquidAccent, Color(hex: "#00D9FF")],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+
+            Button(action: advance) {
+                ZStack {
+                    if isCompleting {
+                        ProgressView().tint(sky.paper)
                     } else {
-                        AnyView(
-                            Color.white.opacity(0.04)
-                        )
+                        HStack(spacing: 10) {
+                            Text(primaryTitle)
+                                .font(PulseType.bodyStrong)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 14, weight: .semibold))
+                        }
                     }
                 }
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(viewModel.canContinue ? Color.white.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1)
-            )
-            .pulseGlow(color: viewModel.canContinue ? AppTheme.liquidAccent : Color.clear, radius: 14)
+                .foregroundStyle(sky.paper)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(sky.sun, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .opacity(primaryEnabled ? 1 : 0.35)
+            }
+            .buttonStyle(PulsePressStyle())
+            .disabled(!primaryEnabled || isCompleting)
         }
-        .buttonStyle(PressScaleButtonStyle(scale: 0.97))
-        .disabled(isCompleting || !viewModel.canContinue)
-        .opacity(viewModel.canContinue ? 1.0 : 0.5)
-        .staggerEntrance(index: 6, appeared: pageAppeared)
     }
 
-    private func sectionLabel(icon: String, text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.45))
+    private var primaryTitle: String {
+        switch page {
+        case 0: L10n.text("onboarding_begin")
+        case 1: L10n.text("onboarding_next")
+        default: L10n.text("onboarding_open_today")
+        }
+    }
+
+    private var primaryEnabled: Bool {
+        page != 1 || viewModel.canContinue
+    }
+
+    private func advance() {
+        HapticEngine.shared.medium()
+        if page < pageCount - 1 {
+            page += 1
+            return
+        }
+        guard !isCompleting else { return }
+        isCompleting = true
+        Task {
+            do {
+                try await onCompleted(viewModel.makeProfile())
+            } catch {
+                viewModel.setErrorMessage(AppError.persistenceFailed.userMessage)
+                isCompleting = false
+            }
+        }
+    }
+
+    // MARK: Pages
+
+    private var introPage: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            Spacer(minLength: 10)
+            Text(L10n.text("onboarding_kicker").uppercased(with: L10n.locale))
+                .font(PulseType.label)
+                .tracking(1.6)
+                .foregroundStyle(sky.sun)
+            Text(L10n.text("onboarding_headline"))
+                .font(PulseType.display(34))
+                .foregroundStyle(sky.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(L10n.text("onboarding_body"))
+                .font(PulseFonts.text(20, weight: 460))
+                .foregroundStyle(sky.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+
+            DemoRibbon()
+                .padding(.top, 8)
+
+            VStack(alignment: .leading, spacing: 12) {
+                promise("1", L10n.text("onboarding_promise_when"))
+                promise("2", L10n.text("onboarding_promise_wear"))
+                promise("3", L10n.text("onboarding_promise_learn"))
+            }
+            Spacer(minLength: 10)
+        }
+        .padding(.horizontal, 22)
+    }
+
+    private func promise(_ number: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(number)
+                .font(PulseType.label)
+                .foregroundStyle(sky.sun)
             Text(text)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.45))
+                .font(PulseType.body)
+                .foregroundStyle(sky.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func activityIcon(for activity: ActivityType) -> String {
-        "sun.max.fill"
+    private var placePage: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 22) {
+                Text(L10n.text("onboarding_place_title"))
+                    .font(PulseType.display(30))
+                    .foregroundStyle(sky.ink)
+                    .padding(.top, 30)
+                Text(L10n.text("onboarding_place_body"))
+                    .font(PulseType.body)
+                    .foregroundStyle(sky.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(spacing: 0) {
+                    permissionRow(
+                        icon: "location",
+                        title: L10n.text("onboarding_location_title"),
+                        detail: L10n.text("onboarding_location_detail"),
+                        granted: viewModel.locationStatus == .authorized,
+                        denied: viewModel.locationStatus == .denied || viewModel.locationStatus == .restricted,
+                        action: viewModel.requestLocationPermission
+                    )
+                    Rectangle().fill(sky.rule).frame(height: 1)
+                    permissionRow(
+                        icon: "bell",
+                        title: L10n.text("onboarding_notifications_title"),
+                        detail: L10n.text("onboarding_notifications_detail"),
+                        granted: viewModel.notificationStatus == .authorized || viewModel.notificationStatus == .provisional,
+                        denied: viewModel.notificationStatus == .denied,
+                        action: viewModel.requestNotificationPermission
+                    )
+                }
+
+                let cities = viewModel.profile.savedLocations.filter { $0.id != "current-location" }
+                Button {
+                    HapticEngine.shared.light()
+                    showCitySearchSheet = true
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                        Text(cities.isEmpty ? L10n.text("onboarding_pick_city") : cities.map(\.name).joined(separator: ", "))
+                            .lineLimit(1)
+                        Spacer()
+                        Image(systemName: cities.isEmpty ? "plus" : "checkmark")
+                            .foregroundStyle(cities.isEmpty ? sky.inkSoft : sky.go)
+                    }
+                    .font(PulseType.body)
+                    .foregroundStyle(sky.ink)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 50)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(sky.rule, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                }
+                .buttonStyle(PulsePressStyle())
+
+                Text(L10n.text("onboarding_privacy_note"))
+                    .font(PulseType.caption)
+                    .foregroundStyle(sky.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 22)
+        }
     }
 
-    private func openSystemTrackingSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        UIApplication.shared.open(url)
+    private func permissionRow(icon: String, title: String, detail: String, granted: Bool, denied: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            HapticEngine.shared.light()
+            action()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: granted ? icon + ".fill" : icon)
+                    .font(.system(size: 18))
+                    .foregroundStyle(granted ? sky.go : sky.ink)
+                    .frame(width: 28)
+                    .contentTransition(.symbolEffect(.replace))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink)
+                    Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Text(granted ? L10n.text("onboarding_allowed") : denied ? L10n.text("onboarding_denied") : L10n.text("onboarding_allow"))
+                    .font(PulseType.label)
+                    .foregroundStyle(granted ? sky.go : denied ? sky.skip : sky.paper)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(granted || denied ? Color.clear : sky.ink, in: Capsule())
+            }
+            .padding(.vertical, 16)
+        }
+        .buttonStyle(PulsePressStyle())
+        .disabled(granted || denied)
+    }
+
+    private var activitiesPage: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 22) {
+                Text(L10n.text("onboarding_activities_title"))
+                    .font(PulseType.display(30))
+                    .foregroundStyle(sky.ink)
+                    .padding(.top, 30)
+                Text(L10n.text("onboarding_activities_body"))
+                    .font(PulseType.body)
+                    .foregroundStyle(sky.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                ActivityPicker(
+                    selected: viewModel.favoriteActivities,
+                    toggle: viewModel.toggleActivity
+                )
+            }
+            .padding(.horizontal, 22)
+        }
     }
 }
 
-private struct PermissionRow: View {
-    let icon: String
-    let color: Color
-    let title: String
-    let subtitle: String
-    let isGranted: Bool
-    var isDenied: Bool
-    let isRequired: Bool
-    let action: () -> Void
+/// Grid of activities to follow. Shared by onboarding and Settings.
+struct ActivityPicker: View {
+    let selected: [ActivityType]
+    let toggle: (ActivityType) -> Void
+
+    @Environment(\.sky) private var sky
+
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(color.opacity(0.12))
-                        .frame(width: 38, height: 38)
-                    Image(systemName: icon)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(color)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(title)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
-                        if isRequired {
-                            Text(L10n.text("required"))
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .foregroundStyle(AppTheme.ember)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.ember.opacity(0.12), in: Capsule())
-                        }
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(ActivityType.allCases.filter { $0 != .goingOutside }, id: \.self) { activity in
+                let isOn = selected.contains(activity)
+                Button {
+                    HapticEngine.shared.selectionChanged()
+                    withAnimation(PulseMotion.snappy) { toggle(activity) }
+                } label: {
+                    VStack(spacing: 8) {
+                        Image(systemName: activity.iconName)
+                            .font(.system(size: 22))
+                            .symbolEffect(.bounce, value: isOn)
+                        Text(activity.localizedTitle)
+                            .font(PulseType.caption)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    Text(subtitle)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(isOn ? sky.paper : sky.ink)
+                    .frame(maxWidth: .infinity, minHeight: 84)
+                    .background(isOn ? sky.sun : sky.leaf, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(sky.rule, lineWidth: 1))
                 }
-
-                Spacer()
-
-                if isGranted {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(AppTheme.success)
-                } else if isDenied {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 11))
-                        Text(L10n.text("denied"))
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
-                    }
-                    .foregroundStyle(AppTheme.ember)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(AppTheme.ember.opacity(0.1), in: Capsule())
-                    .overlay(Capsule().stroke(AppTheme.ember.opacity(0.25), lineWidth: 1))
-                } else {
-                    Text(L10n.text("onboarding_permission_btn"))
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(color)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(color.opacity(0.1), in: Capsule())
-                        .overlay(Capsule().stroke(color.opacity(0.25), lineWidth: 1))
-                }
+                .buttonStyle(PulsePressStyle())
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
-            .padding(12)
-            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(isGranted ? color.opacity(0.3) : .white.opacity(0.05), lineWidth: 1)
-            )
         }
-        .contentShape(Rectangle())
-        .buttonStyle(.plain)
-        .disabled(isGranted || isDenied)
+    }
+}
+
+/// A sample day ribbon that draws itself in on the intro page, so the first thing a new user sees is the product's picture.
+private struct DemoRibbon: View {
+    @Environment(\.sky) private var sky
+    @State private var shown = false
+    private let scores = [40, 45, 52, 60, 72, 80, 86, 88, 84, 76, 62, 50, 44, 38, 35, 42]
+    private let heights: [CGFloat] = [30, 34, 40, 48, 58, 66, 74, 78, 76, 70, 60, 50, 44, 38, 34, 32]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 5) {
+            ForEach(scores.indices, id: \.self) { i in
+                Capsule()
+                    .fill(sky.signal(forScore: scores[i]))
+                    .frame(height: shown ? heights[i] : 4)
+                    .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.3 + Double(i) * 0.04), value: shown)
+            }
+        }
+        .frame(height: 84, alignment: .bottom)
+        .overlay(alignment: .bottomLeading) {
+            GeometryReader { proxy in
+                let slot = proxy.size.width / CGFloat(scores.count)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(sky.go.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .frame(width: shown ? slot * 6 : 0, height: 92)
+                    .offset(x: slot * 4 - 2, y: -4)
+                    .animation(.easeOut(duration: 0.6).delay(1.1), value: shown)
+            }
+        }
+        .onAppear { shown = true }
+        .accessibilityHidden(true)
     }
 }
 

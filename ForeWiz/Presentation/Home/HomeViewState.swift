@@ -10,6 +10,9 @@ struct HomeViewState: Equatable {
     let isUsingCachedWeather: Bool
     let warningMessage: String?
     let attribution: WeatherAttributionInfo?
+    var atmosphere: AtmosphereViewState? = nil
+    var nowcast: Nowcast? = nil
+    var yesterdayText: String? = nil
 }
 
 struct HomeAssistantViewState: Equatable {
@@ -47,6 +50,11 @@ struct HourlyScoreItem: Equatable, Identifiable {
     let symbolName: String
     let temperatureText: String
     let precipitationChance: Double
+    var temperatureCelsius: Double = 0
+    var feelsLikeText: String = "–"
+    var windText: String = "–"
+    var uvIndex: Int?
+    var isDaylight: Bool = true
 }
 
 struct HomeCurrentWeatherViewState: Equatable {
@@ -61,4 +69,50 @@ struct HomeCurrentWeatherViewState: Equatable {
     let lowTempText: String
     let sunriseText: String?
     let sunsetText: String?
+}
+
+/// The quieter numbers WeatherKit gives us: what the air is doing beyond temperature and rain.
+struct AtmosphereViewState: Equatable {
+    /// 0 dry, 1 comfortable, 2 a bit sticky, 3 muggy, 4 oppressive.
+    enum DewLevel: Int, CaseIterable, Equatable {
+        case dry, comfortable, sticky, muggy, oppressive
+
+        init(dewPointCelsius: Double) {
+            switch dewPointCelsius {
+            case ..<10: self = .dry
+            case ..<16: self = .comfortable
+            case ..<18: self = .sticky
+            case ..<21: self = .muggy
+            default: self = .oppressive
+            }
+        }
+
+        var titleKey: String {
+            switch self {
+            case .dry: "dew_dry"
+            case .comfortable: "dew_comfortable"
+            case .sticky: "dew_sticky"
+            case .muggy: "dew_muggy"
+            case .oppressive: "dew_oppressive"
+            }
+        }
+    }
+
+    var dewPointText: String?
+    var dewLevel: DewLevel?
+    var pressureText: String?
+    var pressureTrend: PressureTrendKind?
+    var gustText: String?
+    var windDirectionDegrees: Double?
+    var windFromText: String?
+    var visibilityText: String?
+    var cloudCover: Double?
+    var sunrise: Date?
+    var sunset: Date?
+    var daylightText: String?
+    var moonPhase: MoonPhaseKind?
+
+    var hasContent: Bool {
+        dewPointText != nil || pressureText != nil || visibilityText != nil || cloudCover != nil || sunrise != nil || moonPhase != nil
+    }
 }

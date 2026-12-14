@@ -16,6 +16,32 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
         )
     }
 
+    /// One best window per activity the user follows, best first. Falls back to the general
+    /// "going outside" window when none of their activities has a usable slot.
+    private func favoriteActivityWindows(
+        hourly: [HourlyWeatherPoint],
+        profile: UserComfortProfile,
+        now: Date,
+        avoidWindows: [AvoidWindowRecommendation],
+        calendar: Calendar,
+        fallback: ActivityRecommendation?
+    ) -> [ActivityRecommendation] {
+        let windows = profile.favoriteActivities.compactMap { activity in
+            activityWindowScoringEngine.bestWindow(
+                for: activity,
+                hourly: hourly,
+                profile: profile,
+                now: now,
+                calendar: calendar,
+                avoidWindows: avoidWindows
+            )
+        }
+        .sorted { $0.score.rawValue > $1.score.rawValue }
+
+        if windows.isEmpty, let fallback { return [fallback] }
+        return windows
+    }
+
     func makeDailyRecommendation(
         snapshot: WeatherSnapshot,
         profile: UserComfortProfile,
@@ -69,7 +95,14 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
             outdoorDecision: outdoorDecision,
             outdoorScore: outdoorScore,
             bestOutdoorWindow: bestOutdoorWindow,
-            bestActivityWindows: goingOutRecommendation.map { [$0] } ?? [],
+            bestActivityWindows: favoriteActivityWindows(
+                hourly: snapshot.hourly,
+                profile: profile,
+                now: now,
+                avoidWindows: avoidWindows,
+                calendar: calendar,
+                fallback: goingOutRecommendation
+            ),
             avoidWindows: avoidWindows,
             outfit: outfit,
             risks: risks,

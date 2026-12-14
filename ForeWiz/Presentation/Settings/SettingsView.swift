@@ -1,322 +1,289 @@
 import SwiftUI
 import WizPathKit
 
+/// Settings as the back page of the almanac: places, language, what the app has learned about you, and the small print.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.sky) private var sky
 
     @Binding var homeLocation: SavedLocation?
     @Binding var workLocation: SavedLocation?
     @Binding var commuteModeRaw: String
 
     let onSave: () -> Void
+    var onFeedbackTap: (() -> Void)?
+    var onHealthConsentTap: (() -> Void)?
+    var onResetLearning: (() -> Void)?
+    var favoriteActivities: [ActivityType] = UserComfortProfile.defaultFavoriteActivities
+    var onActivitiesChanged: (([ActivityType]) -> Void)?
 
     @State private var showHomePicker = false
     @State private var showWorkPicker = false
     @State private var appears = false
+    @State private var languageCode = L10n.currentLanguageCode
+    @State private var didResetLearning = false
+    @State private var activities: [ActivityType]?
+    @State private var showPaywall = false
+    @Environment(PlusStore.self) private var store
 
     var body: some View {
         ZStack {
-            LiquidOrbBackground(palette: .clearSky)
-                .ignoresSafeArea()
+            PulseBackground()
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 22) {
-                    headerSection
-                        .padding(.top, 48)
+                VStack(alignment: .leading, spacing: 34) {
+                    header
+                        .pulseReveal(0, active: appears)
 
-                    homeLocationSection
-                    workLocationSection
-                    commuteModeSection
+                    plusCard
+                        .pulseReveal(1, active: appears)
+
+                    section(1, L10n.text("settings_section_places")) {
+                        VStack(spacing: 0) {
+                            placeRow(location: homeLocation, isHome: true)
+                            Rectangle().fill(sky.rule).frame(height: 1)
+                            placeRow(location: workLocation, isHome: false)
+                            if let home = homeLocation, let work = workLocation,
+                               home.latitude == work.latitude, home.longitude == work.longitude {
+                                Text(L10n.text("settings_same_home_work_warning"))
+                                    .font(PulseType.caption)
+                                    .foregroundStyle(sky.wait)
+                                    .padding(.top, 8)
+                            }
+                        }
+                        commuteModePicker
+                    }
+                    .pulseReveal(1, active: appears)
+
+                    if let onActivitiesChanged {
+                        section(2, L10n.text("settings_section_activities")) {
+                            ActivityPicker(selected: activities ?? favoriteActivities) { activity in
+                                var list = activities ?? favoriteActivities
+                                if let index = list.firstIndex(of: activity) {
+                                    guard list.count > 1 else { return }
+                                    list.remove(at: index)
+                                } else {
+                                    list.append(activity)
+                                }
+                                activities = list
+                                onActivitiesChanged(list)
+                            }
+                        }
+                        .pulseReveal(2, active: appears)
+                    }
+
+                    section(3, L10n.text("settings_language")) {
+                        HStack(spacing: 8) {
+                            ForEach(AppLanguage.allCases, id: \.self) { language in
+                                choice(
+                                    title: language.localizedTitle,
+                                    icon: nil,
+                                    selected: languageCode == language.localeIdentifier
+                                ) {
+                                    L10n.configure(language: language)
+                                    languageCode = L10n.currentLanguageCode
+                                    NotificationCenter.default.post(name: .appLanguageDidChange, object: nil)
+                                }
+                            }
+                        }
+                    }
+                    .pulseReveal(2, active: appears)
+
+                    section(4, L10n.text("settings_section_you")) {
+                        VStack(spacing: 0) {
+                            if let onHealthConsentTap {
+                                linkRow(icon: "heart.text.square", title: L10n.text("health_consent_title"), detail: L10n.text("settings_health_detail")) {
+                                    onHealthConsentTap()
+                                }
+                                Rectangle().fill(sky.rule).frame(height: 1)
+                            }
+                            if let onResetLearning {
+                                linkRow(
+                                    icon: "arrow.counterclockwise",
+                                    title: L10n.text("settings_reset_learning"),
+                                    detail: didResetLearning ? L10n.text("settings_reset_learning_done") : L10n.text("settings_reset_learning_detail")
+                                ) {
+                                    HapticEngine.shared.warning()
+                                    onResetLearning()
+                                    withAnimation(PulseMotion.settle) { didResetLearning = true }
+                                }
+                            }
+                        }
+                    }
+                    .pulseReveal(3, active: appears)
+
+                    section(5, L10n.text("settings_section_about")) {
+                        VStack(spacing: 0) {
+                            if let onFeedbackTap {
+                                linkRow(icon: "paperplane", title: L10n.text("feedback_sheet_title"), detail: L10n.text("settings_feedback_detail"), action: onFeedbackTap)
+                                Rectangle().fill(sky.rule).frame(height: 1)
+                            }
+                            linkRow(icon: "hand.raised", title: L10n.text("settings_privacy_policy"), detail: "burak-bilgen.github.io/ForeWiz/privacy") {
+                                if let url = URL(string: "https://burak-bilgen.github.io/ForeWiz/privacy/") {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        }
+                        Text(versionText)
+                            .font(PulseType.label)
+                            .foregroundStyle(sky.inkSoft)
+                    }
+                    .pulseReveal(4, active: appears)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 22)
+                .padding(.top, 20)
                 .padding(.bottom, 40)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationBarHidden(true)
-        .interactiveDismissDisabled()
-        .onAppear { animatePage() }
-        .overlay(alignment: .topTrailing) {
+        .onAppear { withAnimation(PulseMotion.settle) { appears = true } }
+        .sheet(isPresented: $showHomePicker) { locationPickerSheet(for: .home) }
+        .sheet(isPresented: $showWorkPicker) { locationPickerSheet(for: .work) }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(L10n.text("settings_title"))
+                .font(PulseType.display(30))
+                .foregroundStyle(sky.ink)
+            Spacer()
             Button {
                 HapticEngine.shared.light()
                 onSave()
                 dismiss()
             } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .symbolRenderingMode(.hierarchical)
+                Text(L10n.text("settings_done"))
+                    .font(PulseType.bodyStrong)
+                    .foregroundStyle(sky.paper)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .background(sky.sun, in: Capsule())
             }
-            .padding(.trailing, 16)
-            .padding(.top, 8)
-            .staggerEntrance(index: 1, appeared: appears)
-        }
-        .sheet(isPresented: $showHomePicker) {
-            locationPickerSheet(for: .home)
-        }
-        .sheet(isPresented: $showWorkPicker) {
-            locationPickerSheet(for: .work)
+            .buttonStyle(PulsePressStyle())
         }
     }
 
-    private func animatePage() {
-        withAnimation(AppTheme.slowEaseOut) {
-            appears = true
-        }
-    }
-
-    private var headerSection: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(AppTheme.liquidAccent.opacity(0.12))
-                    .frame(width: 80, height: 80)
-                    .blur(radius: 8)
-                Circle()
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
-                    .frame(width: 72, height: 72)
-                Image(systemName: "mappin.and.ellipse")
-                    .font(.system(size: 30, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(AppTheme.liquidAccent)
-            }
-            .floating(amplitude: 7, duration: 3.5)
-            .staggerEntrance(index: 0, appeared: appears)
-
-            Text(L10n.text("settings_home_location"))
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .staggerEntrance(index: 1, appeared: appears)
-
-            Text(L10n.text("settings_commute_mode"))
-                .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.45))
-                .multilineTextAlignment(.center)
-                .staggerEntrance(index: 2, appeared: appears)
-        }
-    }
-
-    private var homeLocationSection: some View {
-        LiquidGlassCard(accentColor: AppTheme.liquidAccent, innerPadding: 16) {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionLabel(icon: "house.fill", text: L10n.text("settings_home_location"))
-
-                if let home = homeLocation {
-                    locationRow(location: home, isHome: true)
-                } else {
-                    emptyLocationRow(isHome: true)
-                }
-
-                if homeLocation != nil {
-                    Button {
-                        HapticEngine.shared.medium()
-                        homeLocation = nil
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "trash.fill")
-                                .font(.system(size: 12))
-                            Text(L10n.text("action_clear"))
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
-                        }
-                        .foregroundStyle(AppTheme.ember)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(AppTheme.ember.opacity(0.1), in: Capsule())
-                        .overlay(Capsule().stroke(AppTheme.ember.opacity(0.25), lineWidth: 1))
-                    }
-                }
-
-                if let home = homeLocation, let work = workLocation,
-                   home.latitude == work.latitude, home.longitude == work.longitude {
-                    sameLocationWarning
-                }
-            }
-        }
-        .staggerEntrance(index: 3, appeared: appears)
-    }
-
-    private var workLocationSection: some View {
-        LiquidGlassCard(accentColor: AppTheme.liquidAccent, innerPadding: 16) {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionLabel(icon: "briefcase.fill", text: L10n.text("settings_work_location"))
-
-                if let work = workLocation {
-                    locationRow(location: work, isHome: false)
-                } else {
-                    emptyLocationRow(isHome: false)
-                }
-
-                if workLocation != nil {
-                    Button {
-                        HapticEngine.shared.medium()
-                        workLocation = nil
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "trash.fill")
-                                .font(.system(size: 12))
-                            Text(L10n.text("action_clear"))
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
-                        }
-                        .foregroundStyle(AppTheme.ember)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(AppTheme.ember.opacity(0.1), in: Capsule())
-                        .overlay(Capsule().stroke(AppTheme.ember.opacity(0.25), lineWidth: 1))
-                    }
-                }
-            }
-        }
-        .staggerEntrance(index: 4, appeared: appears)
-    }
-
-    private var commuteModeSection: some View {
-        LiquidGlassCard(accentColor: AppTheme.liquidAccent, innerPadding: 14) {
-            VStack(alignment: .leading, spacing: 14) {
-                sectionLabel(icon: "arrow.triangle.swap", text: L10n.text("settings_commute_mode"))
-
-                HStack(spacing: 8) {
-                    ForEach(TravelMode.allCases, id: \.self) { mode in
-                        let selected = commuteModeRaw == mode.rawValue
-                        Button {
-                            HapticEngine.shared.selectionChanged()
-                            withAnimation(AppTheme.cardSpring) {
-                                commuteModeRaw = mode.rawValue
-                            }
-                        } label: {
-                            VStack(spacing: 6) {
-                                Image(systemName: mode.iconName)
-                                    .font(.system(size: 18))
-                                Text(L10n.text(mode.localizedKey))
-                                    .font(.system(size: 12, weight: selected ? .bold : .medium, design: .rounded))
-                            }
-                            .foregroundStyle(selected ? AppTheme.liquidAccent : .white.opacity(0.45))
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(
-                                selected
-                                    ? AppTheme.liquidAccent.opacity(0.12)
-                                    : .white.opacity(0.04),
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(selected ? AppTheme.liquidAccent.opacity(0.35) : .white.opacity(0.06), lineWidth: 1)
-                            )
-                        }
-                        .contentShape(Rectangle())
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .staggerEntrance(index: 5, appeared: appears)
-    }
-
-    private func locationRow(location: SavedLocation, isHome: Bool) -> some View {
+    private var plusCard: some View {
         Button {
-            HapticEngine.shared.medium()
-            if isHome { showHomePicker = true } else { showWorkPicker = true }
+            HapticEngine.shared.light()
+            showPaywall = true
         } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppTheme.liquidAccent.opacity(0.12))
-                        .frame(width: 38, height: 38)
-                    Image(systemName: isHome ? "house.fill" : "briefcase.fill")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(AppTheme.liquidAccent)
+            HStack(spacing: 14) {
+                WordmarkGlyph(size: 26, animated: false)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(store.isPlus ? L10n.text("plus_active") : L10n.text("plus_settings_title"))
+                        .font(PulseFonts.display(17, weight: 700))
+                        .foregroundStyle(sky.paper)
+                    Text(store.isPlus ? L10n.text("plus_settings_active_detail") : L10n.text("plus_settings_detail"))
+                        .font(PulseType.caption)
+                        .foregroundStyle(sky.paper.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(sky.paper)
+            }
+            .padding(18)
+            .background(GrainGradient(colors: [Color(hex: "#D9FF4A"), Color(hex: "#7CF06B"), Color(hex: "#14C8A0")]))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(PulsePressStyle())
+        .environment(\.sky, sky)
+        .sheet(isPresented: $showPaywall) {
+            PaywallView(reason: .settings)
+                .environment(\.sky, sky)
+                .darkSurface()
+        }
+    }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(location.name)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    if !location.address.isEmpty {
-                        Text(location.address)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.4))
-                            .lineLimit(1)
+    private var versionText: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
+        return "FOREWIZ \(version) (\(build))"
+    }
+
+    private func section<Content: View>(_ index: Int, _ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            PulseSectionHeader(index: index, title: title)
+            content()
+        }
+    }
+
+    private var commuteModePicker: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.text("settings_commute_mode").uppercased(with: L10n.locale))
+                .font(PulseType.label)
+                .tracking(1.2)
+                .foregroundStyle(sky.inkSoft)
+            HStack(spacing: 8) {
+                ForEach(TravelMode.allCases, id: \.self) { mode in
+                    choice(title: JourneyText.modeTitle(mode), icon: mode.symbolName, selected: commuteModeRaw == mode.rawValue) {
+                        commuteModeRaw = mode.rawValue
                     }
                 }
+            }
+        }
+        .padding(.top, 6)
+    }
 
-                Spacer()
+    private func choice(title: String, icon: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            HapticEngine.shared.selectionChanged()
+            withAnimation(PulseMotion.snappy) { action() }
+        } label: {
+            VStack(spacing: 6) {
+                if let icon {
+                    Image(systemName: icon).font(.system(size: 17))
+                }
+                Text(title)
+                    .font(PulseType.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(selected ? sky.paper : sky.ink)
+            .frame(maxWidth: .infinity, minHeight: icon == nil ? 44 : 60)
+            .background(selected ? sky.sun : sky.leaf, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(sky.rule, lineWidth: 1))
+        }
+        .buttonStyle(PulsePressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
 
-                Image(systemName: "chevron.right")
+    private func placeRow(location: SavedLocation?, isHome: Bool) -> some View {
+        linkRow(
+            icon: isHome ? "house" : "briefcase",
+            title: location?.name ?? L10n.text(isHome ? "commute_home_prompt" : "commute_work_prompt"),
+            detail: location.map { $0.address.isEmpty ? L10n.text(isHome ? "settings_home" : "settings_work") : $0.address } ?? L10n.text("settings_place_empty"),
+            trailingIcon: location == nil ? "plus" : "chevron.right"
+        ) {
+            if isHome { showHomePicker = true } else { showWorkPicker = true }
+        }
+    }
+
+    private func linkRow(icon: String, title: String, detail: String, trailingIcon: String = "chevron.right", action: @escaping () -> Void) -> some View {
+        Button {
+            HapticEngine.shared.light()
+            action()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 17))
+                    .foregroundStyle(sky.ink)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink).lineLimit(1)
+                    Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft).lineLimit(2)
+                        .contentTransition(.opacity)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: trailingIcon)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.3))
+                    .foregroundStyle(sky.inkSoft)
             }
-            .padding(12)
-            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(AppTheme.liquidAccent.opacity(0.3), lineWidth: 1)
-            )
+            .padding(.vertical, 14)
         }
-        .buttonStyle(.plain)
-    }
-
-    private func emptyLocationRow(isHome: Bool) -> some View {
-        Button {
-            HapticEngine.shared.medium()
-            if isHome { showHomePicker = true } else { showWorkPicker = true }
-        } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.white.opacity(0.04))
-                        .frame(width: 38, height: 38)
-                    Image(systemName: isHome ? "house.fill" : "briefcase.fill")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.3))
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text(isHome ? "commute_home_prompt" : "commute_work_prompt"))
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(AppTheme.liquidAccent)
-            }
-            .padding(12)
-            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.white.opacity(0.06), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var sameLocationWarning: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "info.circle.fill")
-                .font(.system(size: 11))
-                .foregroundStyle(Color.yellow.opacity(0.8))
-                .padding(.top, 1)
-            Text(L10n.text("settings_same_home_work_warning"))
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.4))
-                .lineSpacing(2)
-                .lineLimit(3)
-                .minimumScaleFactor(0.85)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.yellow.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color.yellow.opacity(0.12), lineWidth: 0.5)
-        )
+        .buttonStyle(PulsePressStyle())
     }
 
     private func locationPickerSheet(for type: LocationType) -> some View {
@@ -325,25 +292,12 @@ struct SettingsView: View {
                 var updated = location
                 updated.locationType = type
                 switch type {
-                case .home:
-                    homeLocation = updated
-                case .work:
-                    workLocation = updated
-                case .other:
-                    break
+                case .home: homeLocation = updated
+                case .work: workLocation = updated
+                case .other: break
                 }
             }
         }
-    }
-
-    private func sectionLabel(icon: String, text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.45))
-            Text(text)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.45))
-        }
+        .darkSurface()
     }
 }

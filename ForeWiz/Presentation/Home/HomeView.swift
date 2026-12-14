@@ -10,117 +10,62 @@ struct HomeView: View {
     let onRecommendationLoaded: (DailyRecommendation) -> Void
     let onLocationsChanged: ([SavedLocation], String) -> Void
     let onHealthConsentTap: (() -> Void)?
-    let wizPathService: WizPathService?
+    let journeyPlanner: JourneyPlanner?
+    let currentLocation: () async throws -> LocationCoordinate
     let homeLocation: SavedLocation?
     let workLocation: SavedLocation?
     let commuteModeRaw: String
     let onSaveSettings: (SavedLocation?, SavedLocation?, String) -> Void
-    let onRouteEnded: ((WizPathRoute, String, WizPathKit.TravelMode) -> Void)?
 
     @State private var showLocationPicker = false
     @State private var showSettings = false
     @State private var editingHomeLocation: SavedLocation?
     @State private var editingWorkLocation: SavedLocation?
-    @State private var editingCommuteMode: String = WizPathKit.TravelMode.car.rawValue
-    @AppStorage("hasSeenAppSplash") private var hasSeenSplash = false
-    @State private var showSplash = true
+    @State private var editingCommuteMode: String = TravelMode.car.rawValue
     @State private var contentReady = false
-    @State private var toolbarAppeared = false
-    @State private var showWizPathSheet = false
+    @State private var journeyModel: JourneyViewModel?
     @State private var showFeedbackSheet = false
-    @State private var showFeedbackDashboard = false
-    @State private var feedbackStore = FeedbackDashboardStore.shared
-    @State private var showMapsExportSheet = false
-    @State private var mapsExportStatus: MapsExportStatus = .idle
-    @State private var mapsExportProceed: (() -> Void)?
+    @State private var showPaywall = false
     @State private var commuteBriefing: CommuteBriefing?
-    @State private var commuteTravelMode: TravelMode = .car
-    private let commuteService: CommuteRouteService = DefaultCommuteRouteService()
+    @State private var commuteLoading = false
+    @Environment(PlusStore.self) private var store
 
-    private enum MapsExportStatus {
-        case idle
-        case timedOut
-        case error(String)
-        case ready
-
-        var isActive: Bool {
-            switch self {
-            case .idle: return false
-            default: return true
-            }
+    private var sky: SkyPalette {
+        guard case .loaded(let state) = viewModel.state else { return .fallback }
+        let hours = state.hourlyScores
+        let isDay = hours.first?.isDaylight ?? true
+        var palette = SkyPalette.make(
+            phase: isDay ? .day : .night,
+            mood: SkyPalette.Mood(symbolName: state.currentWeather.symbolName)
+        )
+        if hours.count > 1, hours[0].isDaylight != hours[1].isDaylight {
+            palette = SkyPalette.make(phase: hours[1].isDaylight ? .dawn : .dusk, mood: palette.mood)
         }
-    }
-
-    private var settingsHomeLocationBinding: Binding<SavedLocation?> {
-        Binding(
-            get: { homeLocation },
-            set: { _ in }
-        )
-    }
-
-    private var settingsWorkLocationBinding: Binding<SavedLocation?> {
-        Binding(
-            get: { workLocation },
-            set: { _ in }
-        )
-    }
-
-    private var settingsCommuteModeBinding: Binding<String> {
-        Binding(
-            get: { commuteModeRaw },
-            set: { _ in }
-        )
-    }
-
-    private var currentSymbol: String {
-        if case .loaded(let state) = viewModel.state { return state.currentWeather.symbolName }
-        return "cloud.fill"
-    }
-
-    private var splashKind: EnhancedWeatherSplashKind {
-        EnhancedWeatherSplashKind.from(symbolName: currentSymbol)
+        #if DEBUG
+        // `defaults write bilgenworks.forewiz.app debugSkyPhase day` previews other times of day in the simulator.
+        if let raw = UserDefaults.standard.string(forKey: "debugSkyPhase"), let phase = SkyPalette.Phase(rawValue: raw) {
+            let mood = UserDefaults.standard.string(forKey: "debugSkyMood").flatMap(SkyPalette.Mood.init(rawValue:)) ?? palette.mood
+            palette = SkyPalette.make(phase: phase, mood: mood)
+        }
+        #endif
+        return palette
     }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                LiquidOrbBackground(palette: orbPalette)
-                    .ignoresSafeArea()
-
-                EnhancedWeatherParticles(kind: splashKind, progress: viewModel.particleIntensity)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+                PulseBackground()
 
                 content
-
-                if showSplash && !hasSeenSplash {
-                    EnhancedWeatherSplashOverlay(
-                        kind: splashKind,
-                        onDismiss: { showSplash = false },
-                        onFadeOut: {
-                            withAnimation(AppTheme.cardSpring) {
-                                contentReady = true
-                            }
-                        }
-                    )
-                    .ignoresSafeArea()
-                    .transition(.asymmetric(
-                        insertion: .opacity,
-                        removal: .opacity.combined(with: .scale(scale: 1.05))
-                    ))
-                    .onAppear { hasSeenSplash = true }
-                } else {
-                    Color.clear.onAppear {
-                        contentReady = true
-                    }
-                }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar { toolbarContent }
+            .toolbar(.hidden, for: .navigationBar)
+            .environment(\.sky, sky)
+            .preferredColorScheme(sky.colorScheme)
+            .animation(PulseMotion.page, value: sky)
             .task { viewModel.onAppear() }
-            .onAppear { animateToolbar() }
+            .onAppear {
+                withAnimation(PulseMotion.settle.delay(0.1)) { contentReady = true }
+            }
             .sheet(isPresented: $showLocationPicker) {
                 LocationPickerView(
                     savedLocations: $savedLocations,
@@ -128,12 +73,11 @@ struct HomeView: View {
                     onSelect: { location in Task { await viewModel.changeLocation(to: location) } },
                     onLocationsChanged: { locations in onLocationsChanged(locations, selectedLocationID) }
                 )
+                .darkSurface()
             }
             .sheet(isPresented: $showFeedbackSheet) {
                 FeedbackSheetView()
-            }
-            .sheet(isPresented: $showFeedbackDashboard) {
-                FeedbackDashboardView()
+                    .darkSurface()
             }
             .sheet(isPresented: $showSettings) {
                 NavigationStack {
@@ -145,38 +89,34 @@ struct HomeView: View {
                             HapticEngine.shared.success()
                             onSaveSettings(editingHomeLocation, editingWorkLocation, editingCommuteMode)
                             showSettings = false
-                        }
+                        },
+                        onFeedbackTap: {
+                            showSettings = false
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showFeedbackSheet = true }
+                        },
+                        onHealthConsentTap: onHealthConsentTap,
+                        onResetLearning: { Task { await viewModel.resetLearning() } },
+                        favoriteActivities: viewModel.favoriteActivities,
+                        onActivitiesChanged: { list in viewModel.scheduleFavoriteActivitiesUpdate(list) }
                     )
                 }
             }
             .onChange(of: showSettings) { _, newValue in
                 if newValue {
-
                     editingHomeLocation = homeLocation
                     editingWorkLocation = workLocation
                     editingCommuteMode = commuteModeRaw
                 }
             }
-            .fullScreenCover(isPresented: $showWizPathSheet) {
-                ZStack {
-                    if let wizService = wizPathService {
-                        WizPathDashboardView(
-                            wizPathService: wizService,
-                            onMapsExport: { proceedToMaps in
-
-                                showWizPathSheet = false
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                                    handleMapsExport(proceedToMaps: proceedToMaps)
-                                }
-                            },
-                            onFeedback: { showFeedbackSheet = true },
-                            onRouteEnded: onRouteEnded
-                        )
-                    }
-                }
+            .fullScreenCover(item: $journeyModel) { model in
+                JourneyView(model: model, onClose: { journeyModel = nil })
+                    .environment(\.sky, sky)
+                    .darkSurface()
             }
-            .fullScreenCover(isPresented: $showMapsExportSheet) {
-                mapsExportSheetContent
+            .sheet(isPresented: $showPaywall) {
+                PaywallView(reason: .commute)
+                    .environment(\.sky, sky)
+                    .darkSurface()
             }
             .onChange(of: viewModel.state) { _, newState in
                 if case .loaded(let state) = newState {
@@ -195,84 +135,9 @@ struct HomeView: View {
             .onChange(of: commuteModeRaw) { _, _ in
                 Task { await computeCommuteBriefing() }
             }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HomeBetaBadge()
-                .opacity(toolbarAppeared ? 1 : 0)
-                .offset(y: toolbarAppeared ? 0 : -4)
-                .animation(AppTheme.defaultEaseOut.delay(AppTheme.defaultDelay + 0.05), value: toolbarAppeared)
-        }
-
-        ToolbarItem(placement: .principal) {
-            if case .loaded = viewModel.state {
-                ToolbarLocationButton(
-                    locationName: viewModel.selectedLocationName,
-                    action: { showLocationPicker = true }
-                )
-                .transition(.move(edge: .top).combined(with: .opacity))
+            .onChange(of: store.isPlus) { _, _ in
+                Task { await computeCommuteBriefing() }
             }
-        }
-
-        ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: 2) {
-                Menu {
-                    Button {
-                        HapticEngine.shared.light()
-                        showFeedbackSheet = true
-                    } label: {
-                        Label(L10n.text("feedback_sheet_title"), systemImage: "paperplane.fill")
-                    }
-
-                    Button {
-                        HapticEngine.shared.light()
-                        showFeedbackDashboard = true
-                    } label: {
-                        Label(L10n.text("feedback_dashboard_title"), systemImage: "list.bullet.rectangle")
-                    }
-
-                    if let onHealthConsentTap {
-                        Divider()
-                        Button {
-                            HapticEngine.shared.light()
-                            onHealthConsentTap()
-                        } label: {
-                            Label(L10n.text("health_consent_title"), systemImage: "heart.text.square.fill")
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "bubble.left.and.bubble.right")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.5))
-
-                        if feedbackStore.unreadCount > 0 {
-                            Text(String(feedbackStore.unreadCount))
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Color(hex: "#FFD60A"))
-                                .clipShape(Capsule())
-                        }
-                    }
-                }
-                .accessibilityLabel(L10n.text("feedback_sheet_title"))
-
-                ToolbarLanguageButton()
-            }
-            .opacity(toolbarAppeared ? 1 : 0)
-            .offset(y: toolbarAppeared ? 0 : -4)
-            .animation(AppTheme.defaultEaseOut.delay(AppTheme.defaultDelay + 0.10), value: toolbarAppeared)
-        }
-    }
-
-    private func animateToolbar() {
-        withAnimation(AppTheme.slowEaseOut.delay(AppTheme.defaultDelay + 0.12)) {
-            toolbarAppeared = true
         }
     }
 
@@ -280,172 +145,63 @@ struct HomeView: View {
     private var content: some View {
         switch viewModel.state {
         case .idle, .loading:
-            HomeLoadingView()
+            TodayLoadingView()
                 .transition(.opacity)
         case .failed(let message):
-            HomeErrorView(message: message, retry: { Task { await viewModel.refresh() } })
+            TodayErrorView(message: message, retry: { Task { await viewModel.refresh() } })
                 .transition(.opacity)
         case .loaded(let state):
-            HomeLoadedContent(
+            TodayContent(
                 state: state,
+                locationName: viewModel.selectedLocationName,
                 contentReady: contentReady,
-                refresh: { await viewModel.refresh() },
-                onWizPathTap: { showWizPathSheet = true },
                 commuteBriefing: commuteBriefing,
                 homeName: homeLocation?.name,
                 workName: workLocation?.name,
-                travelMode: commuteTravelMode,
-                onEditLocations: { showSettings = true }
+                feltFeedbackGiven: viewModel.hasGivenFeelFeedbackToday,
+                temperatureOffset: viewModel.temperatureOffset,
+                isPlus: store.isPlus,
+                commuteLoading: commuteLoading,
+                refresh: { await viewModel.refresh() },
+                onLocationTap: { showLocationPicker = true },
+                onSettingsTap: { showSettings = true },
+                onJourneyTap: { openJourney() },
+                onUnlockPlus: { showPaywall = true },
+                onEditLocations: { showSettings = true },
+                onFeedback: { feedback in Task { await viewModel.recordFeedback(feedback) } }
             )
-            .transition(.asymmetric(
-                insertion: .opacity.combined(with: .scale(scale: 0.97)),
-                removal: .opacity
-            ))
+            .transition(.opacity)
         }
     }
 
-    private var orbPalette: LiquidOrbBackground.OrbPalette {
-        switch currentSymbol {
-        case _ where currentSymbol.contains("storm") || currentSymbol.contains("thunder"):
-            return .stormy
-        case _ where currentSymbol.contains("snow") || currentSymbol.contains("sleet"):
-            return .snowy
-        case _ where currentSymbol.contains("rain") || currentSymbol.contains("drizzle"):
-            return .default
-        case _ where currentSymbol.contains("fog") || currentSymbol.contains("mist"):
-            return .default
-        case _ where currentSymbol.contains("sun") || currentSymbol.contains("clear"):
-            return .clearSky
-        case _ where currentSymbol.contains("moon"):
-            return .night
-        default:
-            return .default
-        }
-    }
-
-    private func handleMapsExport(proceedToMaps: @escaping () -> Void) {
-        mapsExportProceed = proceedToMaps
-        mapsExportStatus = .ready
-        showMapsExportSheet = true
+    private func openJourney() {
+        guard let journeyPlanner else { return }
         HapticEngine.shared.light()
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            showMapsExportSheet = false
-            proceedToMaps()
-            mapsExportProceed = nil
-        }
+        let quick = [homeLocation, workLocation].compactMap { $0 }
+            + savedLocations.filter { $0.id != SavedLocation.currentLocation.id }
+        var seen = Set<String>()
+        journeyModel = JourneyViewModel(
+            planner: journeyPlanner,
+            mode: TravelMode(rawValue: commuteModeRaw) ?? .car,
+            quickPlaces: quick.filter { seen.insert("\($0.latitude),\($0.longitude)").inserted },
+            currentLocation: currentLocation
+        )
     }
 
-    @ViewBuilder
-    private var mapsExportSheetContent: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                Image(systemName: "map.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.linearGradient(
-                        colors: [Color(hex: "#FFD60A"), Color(hex: "#FF9F0A")],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
-
-                Text(L10n.text("maps_export_title"))
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-
-                Text(L10n.text("maps_export_description"))
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-
-                HStack(spacing: 10) {
-                    switch mapsExportStatus {
-                    case .idle:
-                        ProgressView()
-                            .tint(Color(hex: "#FFD60A"))
-                            .scaleEffect(0.9)
-                        Text(L10n.text("maps_export_loading"))
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.7))
-
-                    case .timedOut:
-                        Image(systemName: "clock.badge.exclamationmark")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Color(hex: "#FF9F0A"))
-                        Text(L10n.text("maps_export_timeout"))
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color(hex: "#FF9F0A"))
-
-                    case .error(let message):
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Color(hex: "#FF453A"))
-                        Text(message)
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color(hex: "#FF453A"))
-
-                    case .ready:
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Color(hex: "#30D158"))
-                        Text(L10n.text("maps_export_complete"))
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color(hex: "#30D158"))
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(.white.opacity(0.05))
-                )
-
-
-            }
-        }
-        .presentationDetents([.height(320)])
-        .presentationBackground(.ultraThinMaterial)
-    }
-
+    /// The commute card is a Plus feature: it plans the real route, so it costs requests.
     private func computeCommuteBriefing() async {
-        guard let home = homeLocation, let work = workLocation else {
+        guard store.isPlus, let home = homeLocation, let work = workLocation, let journeyPlanner else {
             commuteBriefing = nil
             return
         }
-
-        let mode = TravelMode(rawValue: commuteModeRaw) ?? .car
-        commuteTravelMode = mode
-
-        guard home.latitude != work.latitude || home.longitude != work.longitude else {
-            commuteBriefing = CommuteBriefing(
-                summary: L10n.text("settings_same_home_work_warning"),
-                weatherAtOrigin: "N/A",
-                weatherAtDestination: "N/A",
-                routeHazards: [],
-                recommendation: L10n.text("notif_morning_commute_same")
-            )
-            return
-        }
-
-        let briefing = await commuteService.commuteBriefing(home: home, work: work, mode: mode)
-        commuteBriefing = briefing
-    }
-}
-
-struct HomeBetaBadge: View {
-    var body: some View {
-        HStack(spacing: 2) {
-            Circle()
-                .fill(Color(hex: "#FFD60A"))
-                .frame(width: 4, height: 4)
-            Text(L10n.text("beta_badge_label"))
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.4))
-                .fixedSize()
-        }
-        .padding(.horizontal, 4)
+        commuteLoading = true
+        defer { commuteLoading = false }
+        let service = DefaultCommuteRouteService(planner: journeyPlanner)
+        commuteBriefing = await service.commuteBriefing(
+            home: home,
+            work: work,
+            mode: TravelMode(rawValue: commuteModeRaw) ?? .car
+        )
     }
 }
 
@@ -493,13 +249,14 @@ private struct PreviewHomeView: View {
                 onRecommendationLoaded: { _ in },
                 onLocationsChanged: { _, _ in },
                 onHealthConsentTap: nil,
-                wizPathService: nil,
+                journeyPlanner: nil,
+                currentLocation: { LocationCoordinate(latitude: 41.0, longitude: 29.0) },
                 homeLocation: nil,
                 workLocation: nil,
-                commuteModeRaw: WizPathKit.TravelMode.car.rawValue,
-                onSaveSettings: { _, _, _ in },
-                onRouteEnded: nil
+                commuteModeRaw: TravelMode.car.rawValue,
+                onSaveSettings: { _, _, _ in }
             )
+            .environment(PlusStore())
         } else {
             Text(L10n.text("preview_unavailable"))
                 .foregroundStyle(.secondary)

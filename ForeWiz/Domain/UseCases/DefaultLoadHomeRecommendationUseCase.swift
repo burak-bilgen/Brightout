@@ -13,7 +13,6 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
     private let store: RecommendationStore
     private let dateProvider: DateProvider
     private let cachePolicy: WeatherCachePolicy
-    private let weatherBriefingService: WeatherBriefingService
     private let presentationMapper: WeatherPresentationMapper
     private let liveFetchAttempts = 3
 
@@ -29,7 +28,6 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         store: RecommendationStore = DefaultRecommendationStore(),
         dateProvider: DateProvider,
         cachePolicy: WeatherCachePolicy = WeatherCachePolicy(),
-        weatherBriefingService: WeatherBriefingService = WeatherBriefingService(),
         presentationMapper: WeatherPresentationMapper = WeatherPresentationMapper()
     ) {
         self.locationRepository = locationRepository
@@ -43,7 +41,6 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         self.store = store
         self.dateProvider = dateProvider
         self.cachePolicy = cachePolicy
-        self.weatherBriefingService = weatherBriefingService
         self.presentationMapper = presentationMapper
     }
 
@@ -181,11 +178,6 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         let rankedCandidates = ranker.rank(candidates, context: context)
         store.saveCandidates(rankedCandidates)
 
-        let briefing = await weatherBriefingService.generateBriefing(
-            snapshot: snapshot,
-            recommendation: recommendation,
-            profile: profile
-        )
 
         return HomeRecommendationResult(
             recommendation: recommendation,
@@ -200,8 +192,7 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
             warningMessage: warningMessage,
             weatherFetchedAt: snapshot.fetchedAt,
             attribution: snapshot.attribution,
-            rankedCandidates: rankedCandidates,
-            briefing: briefing
+            rankedCandidates: rankedCandidates
         )
     }
 
