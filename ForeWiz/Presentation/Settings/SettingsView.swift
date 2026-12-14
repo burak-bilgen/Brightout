@@ -231,7 +231,8 @@ struct SettingsView: View {
                 }
                 Text(title)
                     .font(PulseType.caption)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.75)
             }
             .foregroundStyle(selected ? sky.paper : sky.ink)
@@ -265,8 +266,8 @@ struct SettingsView: View {
                     .foregroundStyle(sky.ink)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink).lineLimit(1)
-                    Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft).lineLimit(2)
+                    Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft).fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
                 Spacer(minLength: 8)

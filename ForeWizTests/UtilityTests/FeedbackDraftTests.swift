@@ -5,9 +5,17 @@ import Testing
 struct FeedbackDraftTests {
     @Test func draftCarriesTitleMessageAndDeviceLine() {
         let draft = FeedbackService.draft(type: .bugReport, title: "  Widget blank ", message: "It shows nothing.\n")
-        #expect(draft.subject.hasSuffix("] Widget blank"))
-        #expect(draft.body.hasPrefix("It shows nothing.\n\n--\nForeWiz "))
+        #expect(draft.subject.hasPrefix("Brightout · "))
+        #expect(draft.subject.hasSuffix(": Widget blank"))
+        #expect(draft.body.hasPrefix("It shows nothing.\n"))
+        #expect(draft.body.contains("\nBrightout \(AppInfo.version) (\(AppInfo.build))\n"))
+        #expect(!draft.body.contains("ForeWiz"))
         #expect(draft.screenshot == nil)
+    }
+
+    @Test func emptyTitleLeavesNoDanglingColon() {
+        let draft = FeedbackService.draft(type: .generalFeedback, title: "  ", message: "m")
+        #expect(draft.subject == "Brightout · \(FeedbackService.FeedbackType.generalFeedback.displayTitle)")
     }
 
     @Test func mailtoFallbackAddressesSupportAndEncodesText() throws {

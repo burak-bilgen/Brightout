@@ -181,9 +181,11 @@ struct FeedbackSheetView: View {
         } label: {
             Text(type.displayTitle)
                 .font(PulseFonts.text(14, weight: 620))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(selected ? sky.paper : sky.ink)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
                 .background(selected ? sky.sun : sky.leaf, in: Capsule())
@@ -215,7 +217,7 @@ struct FeedbackSheetView: View {
                         Text(L10n.text("feedback_screenshot_hint"))
                             .font(PulseType.caption)
                             .foregroundStyle(sky.inkSoft)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }

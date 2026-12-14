@@ -149,13 +149,13 @@ struct LocationPickerView: View {
                 Text(location.name)
                     .font(PulseType.bodyStrong)
                     .foregroundStyle(sky.ink)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 let detail = isCurrent ? L10n.text("location_currently_selected") : location.address
                 if !detail.isEmpty {
                     Text(detail)
                         .font(PulseType.caption)
                         .foregroundStyle(sky.inkSoft)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 

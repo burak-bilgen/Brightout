@@ -1,105 +1,121 @@
 import CoreLocation
 import Foundation
 
+/// Hands out the device location for the forecast.
+///
+/// - Several callers (home, journey, background refresh) can ask at once; they share one request.
+/// - A request never hangs: after `timeout` it answers with the last good fix, or fails.
+/// - It never returns 0,0 or another unusable coordinate.
 @MainActor
 final class LocationService: NSObject, LocationRepository {
     private let manager: CLLocationManager
     private let timeout: TimeInterval
-    private var authContinuation: CheckedContinuation<LocationAuthorizationStatus, Never>?
-    private var locationContinuation: CheckedContinuation<LocationCoordinate, any Error>?
+    private let defaults: UserDefaults
+    private var authContinuations: [CheckedContinuation<LocationAuthorizationStatus, Never>] = []
+    private var waiters: [CheckedContinuation<LocationCoordinate, any Error>] = []
+    private var timeoutTask: Task<Void, Never>?
 
-    init(timeout: TimeInterval = 8.0) {
+    /// A fix this recent is good enough to answer straight away.
+    private let freshFixAge: TimeInterval = 5 * 60
+    /// When no new fix comes, a remembered one this old still beats showing nothing.
+    private let fallbackFixAge: TimeInterval = 24 * 60 * 60
+    private static let lastFixKey = "location.lastGoodFix.v1"
+
+    init(timeout: TimeInterval = 8.0, defaults: UserDefaults = .standard) {
         self.manager = CLLocationManager()
         self.timeout = timeout
+        self.defaults = defaults
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
         manager.distanceFilter = 500
     }
-
-    deinit {
-        manager.delegate = nil
-        locationContinuation?.resume(throwing: AppError.locationUnavailable)
-        authContinuation?.resume(returning: .notDetermined)
-    }
 }
 
 extension LocationService {
+    var authorizationStatus: LocationAuthorizationStatus {
+        AuthorizationMapper.map(manager.authorizationStatus)
+    }
+
     func requestAuthorization() async -> LocationAuthorizationStatus {
-        let status = manager.authorizationStatus
-
-        guard status == .notDetermined else {
-            return AuthorizationMapper.map(status)
+        guard manager.authorizationStatus == .notDetermined else {
+            return authorizationStatus
         }
-
-        guard authContinuation == nil else {
-            return await withCheckedContinuation { continuation in
-
-                Task {
-                    while self.authContinuation != nil {
-                        try? await Task.sleep(nanoseconds: 100_000_000)
-                    }
-                    continuation.resume(returning: AuthorizationMapper.map(self.manager.authorizationStatus))
-                }
-            }
-        }
-
         return await withCheckedContinuation { continuation in
-            authContinuation = continuation
-            manager.requestWhenInUseAuthorization()
+            authContinuations.append(continuation)
+            if authContinuations.count == 1 {
+                manager.requestWhenInUseAuthorization()
+            }
         }
     }
 
     func getCurrentLocation() async throws -> LocationCoordinate {
-
-        let authStatus = AuthorizationMapper.map(manager.authorizationStatus)
-
-        if authStatus == .notDetermined {
-            let requestedStatus = await requestAuthorization()
-            guard requestedStatus == .authorized else {
-                throw AppError.locationPermissionDenied
-            }
-        } else if authStatus != .authorized {
+        var status = authorizationStatus
+        if status == .notDetermined {
+            status = await requestAuthorization()
+        }
+        guard status == .authorized else {
             throw AppError.locationPermissionDenied
         }
 
-        guard locationContinuation == nil else {
-            throw AppError.locationUnavailable
+        if let fix = recentFix(maxAge: freshFixAge) {
+            return fix
         }
 
-        return try await withTimeout(seconds: timeout, onCancel: { [weak self] in
-            guard let self else { return }
-            self.locationContinuation?.resume(throwing: AppError.locationUnavailable)
-            self.locationContinuation = nil
-        }) {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<LocationCoordinate, Error>) in
-                self.locationContinuation = continuation
-                self.manager.requestLocation()
+        return try await withCheckedThrowingContinuation { continuation in
+            waiters.append(continuation)
+            guard waiters.count == 1 else { return }
+            manager.requestLocation()
+            timeoutTask = Task { [weak self, timeout] in
+                try? await Task.sleep(for: .seconds(timeout))
+                guard !Task.isCancelled else { return }
+                self?.finishWithFallback(AppError.locationUnavailable)
             }
         }
     }
 
-    private func withTimeout<T>(
-        seconds: Double,
-        onCancel: (@MainActor @Sendable () -> Void)? = nil,
-        operation: @escaping () async throws -> T
-    ) async throws -> T {
-        try await withThrowingTaskGroup(of: T.self) { group in
-            group.addTask {
-                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                throw AppError.locationUnavailable
-            }
-            group.addTask {
-                try await operation()
-            }
-            guard let result = try await group.next() else {
-                group.cancelAll()
-                await MainActor.run { onCancel?() }
-                throw AppError.locationUnavailable
-            }
-            group.cancelAll()
-            return result
+    private func finish(with coordinate: LocationCoordinate) {
+        remember(coordinate)
+        resumeAll(.success(coordinate))
+    }
+
+    /// No new fix: answer with a remembered one if there is one, otherwise fail.
+    private func finishWithFallback(_ error: AppError) {
+        if error != .locationPermissionDenied, let fix = recentFix(maxAge: fallbackFixAge) {
+            resumeAll(.success(fix))
+        } else {
+            resumeAll(.failure(error))
         }
+    }
+
+    private func resumeAll(_ result: Result<LocationCoordinate, AppError>) {
+        timeoutTask?.cancel()
+        timeoutTask = nil
+        let pending = waiters
+        waiters.removeAll()
+        for waiter in pending {
+            waiter.resume(with: result.mapError { $0 as any Error })
+        }
+    }
+
+    private func recentFix(maxAge: TimeInterval) -> LocationCoordinate? {
+        if let location = manager.location,
+           abs(location.timestamp.timeIntervalSinceNow) <= maxAge,
+           location.horizontalAccuracy >= 0 {
+            let coordinate = LocationCoordinate(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+            if coordinate.isUsable { return coordinate }
+        }
+        guard let stored = defaults.dictionary(forKey: Self.lastFixKey),
+              let latitude = stored["lat"] as? Double,
+              let longitude = stored["lon"] as? Double,
+              let time = stored["t"] as? Double,
+              Date().timeIntervalSince1970 - time <= maxAge else { return nil }
+        let coordinate = LocationCoordinate(latitude: latitude, longitude: longitude)
+        return coordinate.isUsable ? coordinate : nil
+    }
+
+    private func remember(_ coordinate: LocationCoordinate) {
+        defaults.set(["lat": coordinate.latitude, "lon": coordinate.longitude, "t": Date().timeIntervalSince1970], forKey: Self.lastFixKey)
     }
 }
 
@@ -107,37 +123,36 @@ extension LocationService: CLLocationManagerDelegate {
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Task { @MainActor in
             let status = AuthorizationMapper.map(manager.authorizationStatus)
-            authContinuation?.resume(returning: status)
-            authContinuation = nil
+            guard status != .notDetermined else { return }
+            let pending = authContinuations
+            authContinuations.removeAll()
+            pending.forEach { $0.resume(returning: status) }
+            if status != .authorized, !waiters.isEmpty {
+                resumeAll(.failure(.locationPermissionDenied))
+            }
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         Task { @MainActor in
-            guard let location = locations.last else {
-                locationContinuation?.resume(throwing: AppError.locationUnavailable)
-                locationContinuation = nil
-                return
+            guard !waiters.isEmpty else { return }
+            let coordinate = locations
+                .filter { $0.horizontalAccuracy >= 0 }
+                .last
+                .map { LocationCoordinate(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) }
+            if let coordinate, coordinate.isUsable {
+                finish(with: coordinate)
+            } else {
+                finishWithFallback(.locationUnavailable)
             }
-
-            let coordinate = LocationCoordinate(
-                latitude: location.coordinate.latitude,
-                longitude: location.coordinate.longitude
-            )
-
-            locationContinuation?.resume(returning: coordinate)
-            locationContinuation = nil
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         Task { @MainActor in
-            if let clError = error as? CLError, clError.code == .denied {
-                locationContinuation?.resume(throwing: AppError.locationPermissionDenied)
-            } else {
-                locationContinuation?.resume(throwing: AppError.locationUnavailable)
-            }
-            locationContinuation = nil
+            guard !waiters.isEmpty else { return }
+            let denied = (error as? CLError)?.code == .denied
+            finishWithFallback(denied ? .locationPermissionDenied : .locationUnavailable)
         }
     }
 }

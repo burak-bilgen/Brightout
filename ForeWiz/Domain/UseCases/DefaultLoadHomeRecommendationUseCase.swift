@@ -53,6 +53,7 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
 
         if forceRefresh == false,
            let cached = try await weatherCacheRepository.loadLatest(),
+           cached.location.isUsable,
            cachePolicy.freshness(for: cached.fetchedAt, now: now) == .fresh {
              return await makeResult(snapshot: cached, profile: profile, now: now, isCached: true, usedLocation: cached.location)
         }
@@ -66,19 +67,18 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
                 do {
                     location = try await locationRepository.getCurrentLocation()
                 } catch {
-
-                    let fallback = profile.savedLocations.first { $0.id == profile.selectedLocationID }
-                        ?? profile.savedLocations.first
-                    if let fallback {
-                        location = LocationCoordinate(
-                            latitude: fallback.latitude,
-                            longitude: fallback.longitude
-                        )
-                    } else {
-                        throw AppError.locationPermissionDenied
-                    }
+                    // Fall back to a city the user saved. The "My Location" entry has no coordinates
+                    // of its own (0,0), so it must never be used here: its forecast is the ocean.
+                    let saved = profile.savedLocations
+                        .filter { $0.id != SavedLocation.currentLocation.id }
+                        .map { (id: $0.id, coordinate: LocationCoordinate(latitude: $0.latitude, longitude: $0.longitude)) }
+                        .filter { $0.coordinate.isUsable }
+                    let fallback = saved.first { $0.id == profile.selectedLocationID } ?? saved.first
+                    guard let fallback else { throw error }
+                    location = fallback.coordinate
                 }
             }
+            guard location.isUsable else { throw AppError.locationUnavailable }
 
             let snapshot = try await fetchLiveWeather(for: location)
             try await weatherCacheRepository.save(snapshot)
@@ -106,7 +106,7 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
     }
 
     private func usableCachedSnapshot(now: Date) async throws -> WeatherSnapshot? {
-        guard let cached = try await weatherCacheRepository.loadLatest() else {
+        guard let cached = try await weatherCacheRepository.loadLatest(), cached.location.isUsable else {
             return nil
         }
 

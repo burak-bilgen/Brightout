@@ -132,12 +132,12 @@ struct ModernAddLocationView: View {
                                     Text(item.name ?? "")
                                         .font(PulseType.bodyStrong)
                                         .foregroundStyle(sky.ink)
-                                        .lineLimit(1)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     if let address = addressText(for: item) {
                                         Text(address)
                                             .font(PulseType.caption)
                                             .foregroundStyle(sky.inkSoft)
-                                            .lineLimit(1)
+                                            .fixedSize(horizontal: false, vertical: true)
                                     }
                                 }
                                 Spacer()
@@ -175,12 +175,12 @@ struct ModernAddLocationView: View {
                 Text(item.name ?? L10n.text("location_picker_unnamed"))
                     .font(PulseType.display(22))
                     .foregroundStyle(sky.ink)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let address = addressText(for: item) {
                     Text(address)
                         .font(PulseType.caption)
                         .foregroundStyle(sky.inkSoft)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 

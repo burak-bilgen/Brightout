@@ -8,6 +8,16 @@ import WizPathKit
 final class HomeViewModel {
     private(set) var state: LoadableState<HomeViewState> = .idle
     private(set) var selectedLocationName: String = L10n.text("home_current_location")
+    /// The last load failed because the device location could not be used, so the error page offers
+    /// a city or the Settings app instead of only "Try again".
+    private(set) var failedOnLocation = false
+
+    /// The location name in the current language. The "My Location" placeholder is stored as text,
+    /// so after a language switch it would otherwise keep showing the old language until geocoding finishes.
+    var displayedLocationName: String {
+        let placeholders = ["en", "tr"].map { L10n.text("home_current_location", lang: $0) }
+        return placeholders.contains(selectedLocationName) ? L10n.text("home_current_location") : selectedLocationName
+    }
     private(set) var particleIntensity: Double = 0.15
     /// Personal temperature correction learned from "how did it feel" answers, in °C.
     private(set) var temperatureOffset: Double = 0
@@ -168,6 +178,7 @@ final class HomeViewModel {
             }
         } catch {
             if showsLoading {
+                failedOnLocation = (error as? AppError).map { $0 == .locationPermissionDenied || $0 == .locationUnavailable } ?? false
                 state = .failed(message(for: error))
             } else {
                 state = previousState
@@ -214,10 +225,12 @@ final class HomeViewModel {
         Task {
             do {
                 let placemark = try await CLGeocoder().reverseGeocodeLocation(clLocation).first
+                // Over open water the placemark's name is the sea itself; "My Location" reads better.
+                let landName = placemark?.ocean == nil ? placemark?.name : nil
                 let locationName = placemark?.locality ??
                     placemark?.subAdministrativeArea ??
                     placemark?.administrativeArea ??
-                    placemark?.name ??
+                    landName ??
                     L10n.text("home_current_location")
 
                 self.selectedLocationName = locationName

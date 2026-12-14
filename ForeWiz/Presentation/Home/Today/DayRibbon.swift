@@ -35,7 +35,14 @@ struct DayRibbon: View {
                     }
                 }
                 .contentShape(Rectangle())
-                .gesture(scrub(slot: slot))
+                .modifier(ScrubGesture(
+                    onChanged: { x in select(at: x, slot: slot) },
+                    onEnded: scheduleRelease
+                ))
+                .onTapGesture(coordinateSpace: .local) { location in
+                    select(at: location.x, slot: slot)
+                    scheduleRelease()
+                }
             }
             .frame(height: matrixHeight + dot + rowGap * 3)
 
@@ -117,25 +124,24 @@ struct DayRibbon: View {
         .allowsHitTesting(false)
     }
 
-    private func scrub(slot: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                releaseTask?.cancel()
-                let index = Int((value.location.x / slot).rounded(.down))
-                let clamped = min(max(index, 0), hours.count - 1)
-                if clamped != selectedIndex {
-                    HapticEngine.shared.selectionChanged()
-                    withAnimation(PulseMotion.snappy) { selectedIndex = clamped }
-                }
-            }
-            .onEnded { _ in
-                // Keep the scrubbed hour on screen for a moment so it can be read, then return to now.
-                releaseTask = Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(2.5))
-                    guard !Task.isCancelled else { return }
-                    withAnimation(PulseMotion.settle) { selectedIndex = nil }
-                }
-            }
+    private func select(at x: CGFloat, slot: CGFloat) {
+        releaseTask?.cancel()
+        let index = Int((x / slot).rounded(.down))
+        let clamped = min(max(index, 0), hours.count - 1)
+        if clamped != selectedIndex {
+            HapticEngine.shared.selectionChanged()
+            withAnimation(PulseMotion.snappy) { selectedIndex = clamped }
+        }
+    }
+
+    /// Keep the picked hour on screen for a moment so it can be read, then return to now.
+    private func scheduleRelease() {
+        releaseTask?.cancel()
+        releaseTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(PulseMotion.settle) { selectedIndex = nil }
+        }
     }
 
     private var temperatureRange: ClosedRange<Double> {
@@ -206,6 +212,38 @@ private struct DotMatrix: View, Animatable {
                 ctx.fill(Path(roundedRect: rainRect, cornerRadius: 2),
                          with: .color((wet ? sky.rain : sky.ink).opacity(rainAlpha * (dimmed ? 0.4 : 1))))
             }
+        }
+    }
+}
+
+/// Horizontal drags scrub the hours; vertical ones are left to the page so it keeps scrolling.
+private struct ScrubGesture: ViewModifier {
+    let onChanged: (CGFloat) -> Void
+    let onEnded: () -> Void
+
+    /// iOS 17 only: decided on the first movement of each drag.
+    @State private var dragIsScrub: Bool?
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.gesture(HorizontalScrubGesture(
+                onChanged: { onChanged($0.x) },
+                onEnded: onEnded
+            ))
+        } else {
+            content.simultaneousGesture(
+                DragGesture(minimumDistance: 8)
+                    .onChanged { value in
+                        if dragIsScrub == nil {
+                            dragIsScrub = abs(value.translation.width) > abs(value.translation.height)
+                        }
+                        if dragIsScrub == true { onChanged(value.location.x) }
+                    }
+                    .onEnded { _ in
+                        if dragIsScrub == true { onEnded() }
+                        dragIsScrub = nil
+                    }
+            )
         }
     }
 }

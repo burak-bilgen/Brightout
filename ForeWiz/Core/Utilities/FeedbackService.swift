@@ -43,12 +43,19 @@ enum FeedbackService {
     private static let maxScreenshotSize = 10 * 1024 * 1024
 
     static func draft(type: FeedbackType, title: String, message: String, screenshotData: Data? = nil) -> Draft {
-        let subject = "[Brightout \(type.displayTitle)] \(title.trimmingCharacters(in: .whitespacesAndNewlines))"
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let subject = trimmedTitle.isEmpty
+            ? "Brightout · \(type.displayTitle)"
+            : "Brightout · \(type.displayTitle): \(trimmedTitle)"
         let body = """
         \(message.trimmingCharacters(in: .whitespacesAndNewlines))
 
-        --
-        ForeWiz \(AppInfo.version) · \(AppInfo.deviceModel) · \(AppInfo.systemVersion)
+
+
+        ———
+        Brightout \(AppInfo.version) (\(AppInfo.build))
+        \(AppInfo.deviceName) · iOS \(AppInfo.systemVersion)
+        \(type.displayTitle) · \(AppInfo.languageCode)
         """
         return Draft(subject: subject, body: body, screenshot: fittedScreenshot(screenshotData))
     }
@@ -72,6 +79,26 @@ enum AppInfo {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
     }
 
+    static var build: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"
+    }
+
+    static var systemVersion: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return version.patchVersion == 0
+            ? "\(version.majorVersion).\(version.minorVersion)"
+            : "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+    }
+
+    static var languageCode: String {
+        L10n.currentLanguageCode
+    }
+
+    /// The marketing name when known ("iPhone 16 Pro"), otherwise the hardware identifier ("iPhone17,1").
+    static var deviceName: String {
+        knownDeviceNames[deviceModel] ?? deviceModel
+    }
+
     static var deviceModel: String {
         #if targetEnvironment(simulator)
         "Simulator"
@@ -84,7 +111,21 @@ enum AppInfo {
         #endif
     }
 
-    static var systemVersion: String {
-        ProcessInfo.processInfo.operatingSystemVersionString
-    }
+    private static let knownDeviceNames: [String: String] = [
+        "iPhone12,8": "iPhone SE (2nd generation)",
+        "iPhone13,1": "iPhone 12 mini", "iPhone13,2": "iPhone 12",
+        "iPhone13,3": "iPhone 12 Pro", "iPhone13,4": "iPhone 12 Pro Max",
+        "iPhone14,4": "iPhone 13 mini", "iPhone14,5": "iPhone 13",
+        "iPhone14,2": "iPhone 13 Pro", "iPhone14,3": "iPhone 13 Pro Max",
+        "iPhone14,6": "iPhone SE (3rd generation)",
+        "iPhone14,7": "iPhone 14", "iPhone14,8": "iPhone 14 Plus",
+        "iPhone15,2": "iPhone 14 Pro", "iPhone15,3": "iPhone 14 Pro Max",
+        "iPhone15,4": "iPhone 15", "iPhone15,5": "iPhone 15 Plus",
+        "iPhone16,1": "iPhone 15 Pro", "iPhone16,2": "iPhone 15 Pro Max",
+        "iPhone17,3": "iPhone 16", "iPhone17,4": "iPhone 16 Plus",
+        "iPhone17,1": "iPhone 16 Pro", "iPhone17,2": "iPhone 16 Pro Max",
+        "iPhone17,5": "iPhone 16e",
+        "iPhone18,3": "iPhone 17", "iPhone18,4": "iPhone Air",
+        "iPhone18,1": "iPhone 17 Pro", "iPhone18,2": "iPhone 17 Pro Max"
+    ]
 }

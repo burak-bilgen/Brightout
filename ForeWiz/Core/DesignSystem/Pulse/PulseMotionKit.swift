@@ -218,6 +218,7 @@ struct TiltOnDrag: ViewModifier {
     @State private var tilt: CGSize = .zero
     @State private var pressing = false
     @State private var size: CGSize = .zero
+    @State private var touchStart: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -239,26 +240,52 @@ struct TiltOnDrag: ViewModifier {
                 .rotation3DEffect(.degrees(Double(-tilt.height) * maxAngle), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
                 .rotation3DEffect(.degrees(Double(tilt.width) * maxAngle), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
                 .scaleEffect(pressing ? 0.98 : 1)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { value in
-                            guard !reduceMotion else { return }
-                            if !pressing { HapticEngine.shared.soft() }
-                            withAnimation(.interactiveSpring(response: 0.25, dampingFraction: 0.7)) {
-                                pressing = true
-                                tilt = CGSize(
-                                    width: (value.location.x / max(size.width, 1)) - 0.5,
-                                    height: (value.location.y / max(size.height, 1)) - 0.5
-                                )
-                            }
-                        }
-                        .onEnded { _ in
-                            withAnimation(.spring(response: 0.6, dampingFraction: 0.45)) {
-                                pressing = false
-                                tilt = .zero
-                            }
-                        }
-                )
+                .modifier(TouchTracking(onChanged: touchMoved, onEnded: { touchStart = nil; release() }))
+    }
+
+    private func touchMoved(_ location: CGPoint) {
+        guard !reduceMotion else { return }
+        let start = touchStart ?? location
+        touchStart = start
+        // Once the finger travels, the touch is a scroll: let the card settle instead of following it.
+        guard hypot(location.x - start.x, location.y - start.y) < 14 else {
+            release()
+            return
+        }
+        if !pressing { HapticEngine.shared.soft() }
+        withAnimation(.interactiveSpring(response: 0.25, dampingFraction: 0.7)) {
+            pressing = true
+            tilt = CGSize(
+                width: (location.x / max(size.width, 1)) - 0.5,
+                height: (location.y / max(size.height, 1)) - 0.5
+            )
+        }
+    }
+
+    private func release() {
+        guard pressing || tilt != .zero else { return }
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.45)) {
+            pressing = false
+            tilt = .zero
+        }
+    }
+}
+
+/// Follows a touch on the view without taking it from an enclosing scroll view.
+private struct TouchTracking: ViewModifier {
+    let onChanged: (CGPoint) -> Void
+    let onEnded: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.gesture(PassiveTouchGesture(onChanged: onChanged, onEnded: onEnded))
+        } else {
+            content.simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { onChanged($0.location) }
+                    .onEnded { _ in onEnded() }
+            )
+        }
     }
 }
 

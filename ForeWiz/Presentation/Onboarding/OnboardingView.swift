@@ -1,7 +1,7 @@
 import SwiftUI
 import WizPathKit
 
-/// Three pages: what ForeWiz is, where you are, what you do outside.
+/// Three pages: what Brightout is, where you are, what you do outside.
 /// Home and work are optional here and live in Settings for later.
 struct OnboardingView: View {
     @Bindable var viewModel: OnboardingViewModel
@@ -198,7 +198,9 @@ struct OnboardingView: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(number)
                 .font(PulseType.label)
+                .monospacedDigit()
                 .foregroundStyle(sky.sun)
+                .frame(width: 14, alignment: .leading)
             Text(text)
                 .font(PulseType.body)
                 .foregroundStyle(sky.ink)
@@ -246,7 +248,7 @@ struct OnboardingView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass")
                         Text(cities.isEmpty ? L10n.text("onboarding_pick_city") : cities.map(\.name).joined(separator: ", "))
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Image(systemName: cities.isEmpty ? "plus" : "checkmark")
                             .foregroundStyle(cities.isEmpty ? sky.inkSoft : sky.go)
@@ -343,9 +345,11 @@ struct ActivityPicker: View {
                             .symbolEffect(.bounce, value: isOn)
                         Text(activity.localizedTitle)
                             .font(PulseType.caption)
-                            .lineLimit(1)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .minimumScaleFactor(0.7)
                     }
+                    .padding(.horizontal, 6)
                     .foregroundStyle(isOn ? sky.paper : sky.ink)
                     .frame(maxWidth: .infinity, minHeight: 84)
                     .background(isOn ? sky.sun : sky.leaf, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

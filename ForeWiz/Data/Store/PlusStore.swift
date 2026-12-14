@@ -23,7 +23,9 @@ final class PlusStore {
     private(set) var isPlus = false
     private(set) var isLoadingProducts = false
     /// Set when the yearly plan's intro offer is available to this Apple ID.
-    private(set) var trialText: String?
+    private(set) var trialPeriod: Product.SubscriptionPeriod?
+    /// Worded at read time, so it follows the app language if that changes after the products loaded.
+    var trialText: String? { trialPeriod.map(Self.periodText) }
 
     @ObservationIgnored private var updatesTask: Task<Void, Never>?
     @ObservationIgnored private let defaults = UserDefaults(suiteName: "group.forewiz") ?? .standard
@@ -61,7 +63,7 @@ final class PlusStore {
                let offer = yearly.subscription?.introductoryOffer,
                offer.paymentMode == .freeTrial,
                await yearly.subscription?.isEligibleForIntroOffer == true {
-                trialText = Self.periodText(offer.period)
+                trialPeriod = offer.period
             }
         } catch {
             products = []

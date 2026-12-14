@@ -16,6 +16,7 @@ struct HomeView: View {
     let commuteModeRaw: String
     let onSaveSettings: (SavedLocation?, SavedLocation?, String) -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showLocationPicker = false
     @State private var showSettings = false
     @State private var editingHomeLocation: SavedLocation?
@@ -62,6 +63,12 @@ struct HomeView: View {
             .preferredColorScheme(sky.colorScheme)
             .animation(PulseMotion.page, value: sky)
             .task { viewModel.onAppear() }
+            .onChange(of: scenePhase) { _, phase in
+                // Back from Settings with location turned on: load again without making them tap.
+                if phase == .active, viewModel.failedOnLocation, case .failed = viewModel.state {
+                    Task { await viewModel.refresh() }
+                }
+            }
             .onAppear {
                 withAnimation(PulseMotion.settle.delay(0.1)) { contentReady = true }
             }
@@ -146,12 +153,19 @@ struct HomeView: View {
             TodayLoadingView()
                 .transition(.opacity)
         case .failed(let message):
-            TodayErrorView(message: message, retry: { Task { await viewModel.refresh() } })
+            TodayErrorView(
+                message: message,
+                retry: { Task { await viewModel.refresh() } },
+                pickCity: viewModel.failedOnLocation ? { showLocationPicker = true } : nil,
+                openSettings: viewModel.failedOnLocation ? {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } : nil
+            )
                 .transition(.opacity)
         case .loaded(let state):
             TodayContent(
                 state: state,
-                locationName: viewModel.selectedLocationName,
+                locationName: viewModel.displayedLocationName,
                 contentReady: contentReady,
                 commuteBriefing: commuteBriefing,
                 homeName: homeLocation?.name,

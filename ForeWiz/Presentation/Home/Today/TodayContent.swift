@@ -244,7 +244,7 @@ private struct VerdictBlock: View {
                 Image(systemName: "location.fill")
                     .font(.system(size: 8.5, weight: .bold))
                 Text(place.uppercased(with: L10n.locale))
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.85)
             }
         } else {
@@ -301,7 +301,7 @@ private struct VerdictBlock: View {
                         .symbolEffect(.pulse, options: .repeating.speed(0.3))
                     Text(weather.conditionText)
                         .font(PulseFonts.text(13, weight: 620))
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(poster)
             }
@@ -425,13 +425,13 @@ private struct VerdictBlock: View {
                 .font(PulseFonts.text(10.5, weight: 700))
                 .tracking(0.8)
                 .foregroundStyle(poster.opacity(0.55))
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
                 .minimumScaleFactor(0.7)
             Text(value)
                 .font(PulseFonts.display(12.5, weight: 600))
                 .foregroundStyle(poster)
                 .contentTransition(.numericText())
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -572,23 +572,30 @@ private struct PlansBlock: View {
         Rectangle().fill(sky.rule).frame(height: 1)
     }
 
+    // The time sits beside the title and the detail gets the full width underneath, so a long
+    // time range never squeezes the text into a narrow column.
     private func row(icon: String, title: String, detail: String, time: String, color: Color, score: Int?) -> some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(color)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink).lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft).lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(time).font(PulseType.data).foregroundStyle(sky.ink).lineLimit(1)
-                if let score {
-                    ScoreTick(score: score, color: color)
+                .frame(width: 28, height: 22)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Text(time).font(PulseType.data).foregroundStyle(sky.ink)
+                        .fixedSize()
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if let score {
+                        ScoreTick(score: score, color: color)
+                            .padding(.top, 4)
+                    }
                 }
             }
         }
@@ -657,9 +664,11 @@ private struct FeltBlock: View {
                                 .symbolEffect(.bounce, value: picked == index)
                             Text(L10n.text(option.2))
                                 .font(PulseType.caption)
-                                .lineLimit(1)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .minimumScaleFactor(0.8)
                         }
+                        .padding(.horizontal, 6)
                         .foregroundStyle(picked == index ? sky.paper : sky.ink)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -731,7 +740,7 @@ private struct MoveBlock: View {
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(L10n.text("move_commute_plus_title")).font(PulseType.bodyStrong).foregroundStyle(sky.ink)
-                        Text(L10n.text("move_commute_plus_detail")).font(PulseType.caption).foregroundStyle(sky.inkSoft).lineLimit(2)
+                        Text(L10n.text("move_commute_plus_detail")).font(PulseType.caption).foregroundStyle(sky.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
                     Text("PLUS")
@@ -750,9 +759,9 @@ private struct MoveBlock: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
                         Image(systemName: briefing.mode.symbolName).font(.system(size: 11, weight: .bold))
-                        Text(briefing.originName).lineLimit(1)
+                        Text(briefing.originName).fixedSize(horizontal: false, vertical: true)
                         Image(systemName: "arrow.right").font(.system(size: 10, weight: .bold))
-                        Text(briefing.destinationName).lineLimit(1)
+                        Text(briefing.destinationName).fixedSize(horizontal: false, vertical: true)
                     }
                     .font(PulseType.label)
                     .foregroundStyle(sky.inkSoft)
@@ -804,7 +813,7 @@ private struct MoveBlock: View {
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(PulseType.bodyStrong).foregroundStyle(sky.ink)
-                Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft).lineLimit(2)
+                Text(detail).font(PulseType.caption).foregroundStyle(sky.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Image(systemName: "arrow.up.right")

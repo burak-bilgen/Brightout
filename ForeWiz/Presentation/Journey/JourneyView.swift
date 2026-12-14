@@ -269,12 +269,14 @@ struct JourneyView: View {
                             .font(.system(size: 13, weight: .bold))
                         Text(JourneyText.modeTitle(mode))
                             .font(PulseFonts.text(14, weight: 620))
-                            .lineLimit(1)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(selected ? sky.paper : sky.ink)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(selected ? sky.sun : sky.leaf, in: Capsule())
                     .overlay(Capsule().strokeBorder(selected ? .clear : sky.rule, lineWidth: 1))
                 }
@@ -296,12 +298,12 @@ struct JourneyView: View {
                     Text(title)
                         .font(PulseType.bodyStrong)
                         .foregroundStyle(sky.ink)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     if !subtitle.isEmpty {
                         Text(subtitle)
                             .font(PulseType.caption)
                             .foregroundStyle(sky.inkSoft)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer()
@@ -367,15 +369,15 @@ struct JourneyView: View {
                             Text(destination.name)
                                 .font(PulseType.display(22))
                                 .foregroundStyle(sky.ink)
-                                .lineLimit(1)
+                                .fixedSize(horizontal: false, vertical: true)
                             if !destination.subtitle.isEmpty {
                                 Text(destination.subtitle)
                                     .font(PulseType.caption)
                                     .foregroundStyle(sky.inkSoft)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        Spacer()
+                        Spacer(minLength: 12)
                         Button {
                             HapticEngine.shared.light()
                             model.reset()
@@ -388,6 +390,7 @@ struct JourneyView: View {
                                 .padding(.vertical, 8)
                                 .background(sky.leaf, in: Capsule())
                                 .overlay(Capsule().strokeBorder(sky.rule, lineWidth: 1))
+                                .fixedSize()
                         }
                         .buttonStyle(PulsePressStyle())
                     }
@@ -503,20 +506,25 @@ struct JourneyView: View {
                                 }
                                 Text(route.route.name.isEmpty ? JourneyText.distanceText(meters: route.route.distanceMeters) : route.route.name)
                                     .font(PulseType.caption)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundStyle(selected ? sky.ink : sky.inkSoft)
                             }
                             .foregroundStyle(sky.ink)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .frame(width: 150, alignment: .leading)
+                            .frame(maxHeight: .infinity, alignment: .top)
                             .background(selected ? sky.paperDeep : sky.leaf, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(selected ? sky.sun : sky.rule, lineWidth: selected ? 1.5 : 1))
                         }
                         .buttonStyle(PulsePressStyle())
                     }
                 }
+                // Equal-height cards even when one street name wraps to two lines.
+                .fixedSize(horizontal: false, vertical: true)
             }
+            // Cards slide out to the screen edge instead of being cut at the panel's margin.
+            .scrollClipDisabled()
         }
     }
 
@@ -713,12 +721,17 @@ private struct DepartureStrip: View {
                                 .frame(width: 7, height: 7)
                                 .animation(.spring(response: 0.4, dampingFraction: 0.7).delay(Double(index) * 0.03 + Double(row) * 0.02), value: shown)
                         }
-                        Text(index == 0 ? L10n.text("ribbon_now") : label(option.departure))
-                            .font(PulseFonts.display(9, weight: index == selected ? 700 : 500))
-                            .foregroundStyle(index == selected ? sky.sun : sky.inkSoft)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .opacity(index == 0 || index % 2 == 0 || index == selected ? 1 : 0)
+                        // The label sits in an overlay so a long time ("23:45") never widens its column
+                        // and pushes the strip, and the whole panel, past the screen edge.
+                        Color.clear
+                            .frame(height: 12)
+                            .overlay {
+                                Text(index == 0 ? L10n.text("ribbon_now") : label(option.departure))
+                                    .font(PulseFonts.display(9, weight: index == selected ? 700 : 500))
+                                    .foregroundStyle(index == selected ? sky.sun : sky.inkSoft)
+                                    .fixedSize()
+                                    .opacity(index == 0 || index % 2 == 0 || index == selected ? 1 : 0)
+                            }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)

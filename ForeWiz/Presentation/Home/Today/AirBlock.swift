@@ -86,7 +86,7 @@ struct AirBlock: View {
                 Text(footer)
                     .font(PulseType.caption)
                     .foregroundStyle(sky.inkSoft)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -100,7 +100,9 @@ struct AirBlock: View {
             .font(PulseFonts.display(20, weight: 600))
             .foregroundStyle(sky.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            // Shrinks rather than cutting off: "27 km/sa" beside the compass must stay whole.
+            .minimumScaleFactor(0.45)
+            .allowsTightening(true)
     }
 
     // MARK: Dew point

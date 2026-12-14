@@ -182,7 +182,7 @@ struct PulseSectionHeader: View {
                     .font(PulseType.label)
                     .tracking(1.2)
                     .foregroundStyle(sky.inkSoft)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -207,7 +207,7 @@ struct PulseChip: View {
             Text(text)
                 .font(PulseType.caption)
                 .foregroundStyle(sky.ink)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

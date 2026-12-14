@@ -33,6 +33,8 @@ struct TodayLoadingView: View {
 struct TodayErrorView: View {
     let message: String
     let retry: () -> Void
+    var pickCity: (() -> Void)?
+    var openSettings: (() -> Void)?
     @Environment(\.sky) private var sky
 
     var body: some View {
@@ -58,10 +60,38 @@ struct TodayErrorView: View {
                     .background(sky.sun, in: Capsule())
             }
             .buttonStyle(PulsePressStyle())
+            if pickCity != nil || openSettings != nil {
+                HStack(spacing: 10) {
+                    if let pickCity {
+                        secondaryButton(L10n.text("error_action_pick_city"), action: pickCity)
+                    }
+                    if let openSettings {
+                        secondaryButton(L10n.text("error_action_open_settings"), action: openSettings)
+                    }
+                }
+            }
             Spacer()
             Spacer()
         }
         .padding(.horizontal, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            HapticEngine.shared.light()
+            action()
+        } label: {
+            Text(title)
+                .font(PulseType.bodyStrong)
+                .foregroundStyle(sky.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .background(sky.leaf, in: Capsule())
+                .overlay(Capsule().strokeBorder(sky.rule, lineWidth: 1))
+        }
+        .buttonStyle(PulsePressStyle())
     }
 }
