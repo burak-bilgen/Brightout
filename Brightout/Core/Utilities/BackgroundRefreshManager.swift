@@ -112,7 +112,9 @@ final class BackgroundRefreshManager {
                     from: result,
                     profile: loaded.profile
                 ).hourlyScores
-                let name = loaded.placeName ?? WidgetWeatherStore.lastLocationName() ?? L10n.text("home_current_location")
+                let name = loaded.placeName
+                    ?? WidgetWeatherStore.lastLocationName()
+                    ?? L10n.text("home_current_location")
                 WidgetWeatherStore.write(result: result, hourlyScores: hours, locationName: name)
             }
 

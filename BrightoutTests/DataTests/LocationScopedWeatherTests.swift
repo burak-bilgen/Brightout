@@ -211,7 +211,8 @@ struct LocationScopedWeatherTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let cache = SwiftDataWeatherCacheRepository(modelContext: ModelContext(container))
-        let old = try await ScriptedWeather(fetchedAt: Date().addingTimeInterval(-8 * 3600)).fetchWeather(for: Self.istanbul)
+        let eightHoursAgo = Date().addingTimeInterval(-8 * 3600)
+        let old = try await ScriptedWeather(fetchedAt: eightHoursAgo).fetchWeather(for: Self.istanbul)
         try await cache.save(old)
         // 8 hours is past the base 6 h but inside the 12 h a steady forecast may still be used.
         #expect(try await cache.load(for: Self.istanbul) != nil)

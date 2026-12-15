@@ -350,7 +350,8 @@ extension DefaultWeatherRiskClassifier {
         let last = spell[spell.count - 1]
         let startTime = formatter.string(from: first.date)
         let endTime = formatter.string(from: last.date.addingTimeInterval(3600))
-        let avgChance = Int((spell.map { $0.precipitationChance ?? 0 }.reduce(0, +) / Double(spell.count) * 100).rounded())
+        let totalChance = spell.map { $0.precipitationChance ?? 0 }.reduce(0, +)
+        let avgChance = Int((totalChance / Double(spell.count) * 100).rounded())
         let totalMm = spell.map { $0.precipitationAmountMm ?? 0 }.reduce(0, +)
 
         return WeatherRisk(

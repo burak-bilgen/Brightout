@@ -57,8 +57,8 @@ enum MorningBriefingPlanner {
             )
         } else {
             title = L10n.text("notif_morning_title_generic")
-            body = ([L10n.text("notif_morning_body_generic")] + (commuteBriefing.map { [buildCommuteSection($0)] } ?? []))
-                .joined(separator: " ")
+            let commute = commuteBriefing.map { [buildCommuteSection($0)] } ?? []
+            body = ([L10n.text("notif_morning_body_generic")] + commute).joined(separator: " ")
         }
 
         return NotificationPlan(

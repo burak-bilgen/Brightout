@@ -128,7 +128,8 @@ private final class NoNotifications: ScheduleSmartNotificationsUseCase {
 
 private final class WrongPlaceUseCase: LoadHomeRecommendationUseCase {
     func execute(forceRefresh: Bool, targetLocation: LocationCoordinate?) async throws -> HomeRecommendationResult {
-        let snapshot = try await MockWeatherRepository(delay: .zero).fetchWeather(for: LocationScopedWeatherTests.istanbul)
+        let snapshot = try await MockWeatherRepository(delay: .zero)
+            .fetchWeather(for: LocationScopedWeatherTests.istanbul)
         return HomeRecommendationResult(
             recommendation: .placeholder, currentWeather: snapshot.current, minutePoints: [],
             hourlyPoints: snapshot.hourly, dailyPoints: snapshot.daily, alerts: [], availability: nil,

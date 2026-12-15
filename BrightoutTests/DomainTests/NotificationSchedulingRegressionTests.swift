@@ -79,7 +79,8 @@ struct NotificationSchedulingRegressionTests {
         let first = plan("x", at: .now)
         let sameWords = plan("y", at: .distantPast)
         // FNV-1a of the words, so the same text hashes the same in every launch, whatever the id or time.
-        #expect(NotificationThrottlingService.contentHash(first) == NotificationThrottlingService.contentHash(sameWords))
+        let hash = NotificationThrottlingService.contentHash
+        #expect(hash(first) == hash(sameWords))
     }
 
     @Test("A morning notification at 06:30 is kept, and two high risks don't push it out")

@@ -41,7 +41,8 @@ struct DefaultCommuteRouteService: CommuteRouteService {
         let (origin, destination) = towardWork ? (home, work) : (work, home)
         // The departure hour is part of the key: tomorrow morning's commute is not this evening's.
         let hourSlot = Int(now.timeIntervalSince1970 / 1800)
-        let key = "\(origin.latitude),\(origin.longitude)>\(destination.latitude),\(destination.longitude)|\(mode.rawValue)|\(hourSlot)"
+        let route = "\(origin.latitude),\(origin.longitude)>\(destination.latitude),\(destination.longitude)"
+        let key = "\(route)|\(mode.rawValue)|\(hourSlot)"
 
         if let cached = await CommuteCache.shared.value(for: key, now: now) {
             return cached

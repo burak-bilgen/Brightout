@@ -67,7 +67,8 @@ struct GetWeatherRecommendationIntent: AppIntent {
             let outfitItems = recommendation.outfit.items.joined(separator: ", ")
             let accessories = recommendation.outfit.accessories.isEmpty ? "" : "\(L10n.text("siri_response_outfit_accessories_prefix")) \(recommendation.outfit.accessories.joined(separator: ", "))"
 
-            let response = "\(decisionText) \(L10n.formatted("siri_response_score_template", SiriText.score(recommendation.outdoorScore))). " +
+            let scoreText = L10n.formatted("siri_response_score_template", SiriText.score(recommendation.outdoorScore))
+            let response = "\(decisionText) \(scoreText). " +
                           "\(L10n.text("siri_response_outfit_prefix")) \(outfitItems). \(accessories)"
 
             return .result(value: response, dialog: IntentDialog(stringLiteral: response))

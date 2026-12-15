@@ -372,11 +372,15 @@ extension DefaultWeatherDecisionEngine {
         func any(_ list: [String]) -> Bool { list.contains { words.contains($0) } }
         func prefix(_ list: [String]) -> Bool { words.contains { word in list.contains { word.hasPrefix($0) } } }
 
-        if text.contains("wind chill") || text.contains("rüzgar soğuğu") || any(["snow", "ice", "icy", "frost", "freeze", "blizzard", "sleet", "kar", "buz", "don", "tipi", "ayaz"])
+        let coldWords = ["snow", "ice", "icy", "frost", "freeze", "blizzard", "sleet"]
+            + ["kar", "buz", "don", "tipi", "ayaz"]
+        let stormWords = ["thunderstorm", "tornado", "hurricane", "storm", "hail"]
+            + ["fırtına", "dolu", "kasırga", "hortum"]
+        if text.contains("wind chill") || text.contains("rüzgar soğuğu") || any(coldWords)
             || prefix(["freezing", "buzlan", "kırağı"]) {
             return .cold
         }
-        if any(["thunderstorm", "tornado", "hurricane", "storm", "hail", "fırtına", "dolu", "kasırga", "hortum"]) || prefix(["fırtına", "gök"]) {
+        if any(stormWords) || prefix(["fırtına", "gök"]) {
             return .storm
         }
         if any(["rain", "flood", "flooding", "sel", "sağanak"]) || prefix(["yağmur", "yağış", "flood", "taşkın"]) {
