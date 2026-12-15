@@ -22,8 +22,8 @@ struct RecommendationContext: Sendable {
         case evening = "evening"
         case night = "night"
 
-        init(date: Date) {
-            let hour = Calendar.current.component(.hour, from: date)
+        init(date: Date, calendar: Calendar = .current) {
+            let hour = calendar.component(.hour, from: date)
             switch hour {
             case 5..<8: self = .earlyMorning
             case 8..<12: self = .morning
@@ -39,8 +39,8 @@ struct RecommendationContext: Sendable {
         case weekday
         case weekend
 
-        init(date: Date) {
-            let weekday = Calendar.current.component(.weekday, from: date)
+        init(date: Date, calendar: Calendar = .current) {
+            let weekday = calendar.component(.weekday, from: date)
             self = (weekday == 1 || weekday == 7) ? .weekend : .weekday
         }
     }

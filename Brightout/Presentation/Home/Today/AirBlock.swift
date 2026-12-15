@@ -3,6 +3,7 @@ import SwiftUI
 /// The numbers behind the feel of the day, laid out as a small bento grid.
 /// Dew point leads because it answers "will it be sticky?", which humidity alone can't.
 struct AirBlock: View {
+    @Environment(\.timeZone) private var timeZone
     let air: AtmosphereViewState
 
     @Environment(\.sky) private var sky
@@ -232,9 +233,9 @@ struct AirBlock: View {
                     SunArc(sunrise: sunrise, sunset: sunset, progressShown: shown)
                         .frame(height: 64)
                     HStack {
-                        Text(Self.time.string(from: sunrise))
+                        Text(time.string(from: sunrise))
                         Spacer()
-                        Text(Self.time.string(from: sunset))
+                        Text(time.string(from: sunset))
                     }
                     .font(PulseType.data)
                     .foregroundStyle(sky.inkSoft)
@@ -270,11 +271,13 @@ struct AirBlock: View {
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(sky.rule, lineWidth: 1))
     }
 
-    private static let time: DateFormatter = {
+    private var time: DateFormatter {
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.timeZone = timeZone
         formatter.dateFormat = "HH:mm"
         return formatter
-    }()
+    }
 }
 
 /// A dotted half-arc from sunrise to sunset with the sun riding it to the current time.

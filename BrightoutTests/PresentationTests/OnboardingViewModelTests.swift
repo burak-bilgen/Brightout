@@ -13,7 +13,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         #expect(viewModel.selectedLanguage == .english)
@@ -26,7 +27,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         #expect(viewModel.locationStatus == .notDetermined)
@@ -39,7 +41,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         #expect(viewModel.notificationStatus == .notDetermined)
@@ -52,7 +55,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         #expect(viewModel.canContinue == false)
@@ -65,7 +69,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         viewModel.selectLanguage(.turkish)
@@ -80,7 +85,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         viewModel.setErrorMessage("Test error")
@@ -95,7 +101,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         viewModel.setErrorMessage("Test error")
@@ -111,7 +118,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         viewModel.selectLanguage(.turkish)
@@ -127,7 +135,8 @@ struct OnboardingViewModelTests {
         let mockNotification = MockNotificationRepository()
         let viewModel = OnboardingViewModel(
             locationRepository: mockLocation,
-            notificationRepository: mockNotification
+            notificationRepository: mockNotification,
+            currentLanguageCode: "en"
         )
 
         #expect(viewModel.canContinue == false)

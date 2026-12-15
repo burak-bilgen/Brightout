@@ -4,7 +4,7 @@ import os
 final class EventLogger {
     static let shared = EventLogger()
 
-    private let logger = Logger(subsystem: "com.forewiz.analytics", category: "Events")
+    private let logger = Logger(subsystem: "com.brightout.analytics", category: "Events")
 
     private init() {}
 

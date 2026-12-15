@@ -2,7 +2,8 @@ import Foundation
 @testable import Brightout
 
 enum WeatherTestFixtures {
-    static let timeZone = TimeZone(secondsFromGMT: 3) ?? .current
+    // UTC+3, Turkey. (This used to be `secondsFromGMT: 3`: three seconds, not three hours.)
+    static let timeZone = TimeZone(secondsFromGMT: 3 * 3600) ?? .current
 
     static func date(year: Int = 2026, month: Int, day: Int, hour: Int, minute: Int = 0) -> Date {
         var components = DateComponents()
@@ -47,11 +48,13 @@ enum WeatherTestFixtures {
         precipitationChance: (Int) -> Double? = { _ in 0.05 },
         precipitationAmount: (Int) -> Double? = { _ in 0 },
         uvIndex: (Int) -> Int? = { _ in 2 },
-        severeRisk: (Int) -> RiskLevel? = { _ in nil }
+        severeRisk: (Int) -> RiskLevel? = { _ in nil },
+        days: Int = 1,
+        calendar: Calendar? = nil
     ) -> WeatherSnapshot {
-        let calendar = calendar
+        let calendar = calendar ?? Self.calendar
         let start = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: now) ?? now
-        let hourly = (0..<18).compactMap { (offset: Int) -> HourlyWeatherPoint? in
+        let hourly = (0..<(18 + max(0, days - 1) * 24)).compactMap { (offset: Int) -> HourlyWeatherPoint? in
             guard let date = calendar.date(byAdding: .hour, value: offset, to: start) else {
                 return nil
             }

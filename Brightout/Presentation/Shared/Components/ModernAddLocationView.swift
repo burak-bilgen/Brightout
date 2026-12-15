@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 import MapKit
 
@@ -216,9 +217,11 @@ struct ModernAddLocationView: View {
         request.resultTypes = .address
         do {
             let response = try await MKLocalSearch(request: request).start()
+            AppLogger.app.info("Place search returned \(response.mapItems.count, privacy: .public) results")
             searchResults = response.mapItems
             showSearchResults = true
         } catch {
+            AppLogger.app.error("Place search failed: \(error.localizedDescription, privacy: .public)")
             searchResults = []
             showSearchResults = false
         }

@@ -15,7 +15,10 @@ struct FeedbackDraftTests {
 
     @Test func emptyTitleLeavesNoDanglingColon() {
         let draft = FeedbackService.draft(type: .generalFeedback, title: "  ", message: "m")
-        #expect(draft.subject == "Brightout · \(FeedbackService.FeedbackType.generalFeedback.displayTitle)")
+        // Other suites switch the app language while this runs, so don't compare against a second lookup.
+        #expect(draft.subject.hasPrefix("Brightout · "))
+        #expect(!draft.subject.contains(":"))
+        #expect(!draft.subject.hasSuffix(" "))
     }
 
     @Test func mailtoFallbackAddressesSupportAndEncodesText() throws {

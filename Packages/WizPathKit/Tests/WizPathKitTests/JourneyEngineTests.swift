@@ -132,7 +132,11 @@ struct SamplingTests {
 struct AdviceTests {
     private let samples = [
         JourneySample(coordinate: JourneyCoordinate(latitude: 41, longitude: 29), distanceFromStart: 0, offset: 0),
-        JourneySample(coordinate: JourneyCoordinate(latitude: 41.1, longitude: 29), distanceFromStart: 11_000, offset: 900),
+        JourneySample(
+            coordinate: JourneyCoordinate(latitude: 41.1, longitude: 29),
+            distanceFromStart: 11_000,
+            offset: 900
+        )
     ]
 
     @Test func missingForecastIsNeverInvented() {
@@ -174,7 +178,7 @@ struct AdviceTests {
             assessment(at: 0, score: 40),
             assessment(at: 1800, score: 60),
             assessment(at: 3600, score: 88),
-            assessment(at: 5400, score: 90),
+            assessment(at: 5400, score: 90)
         ]
         #expect(JourneyAssessor.advice(for: options) == .leaveAt(base.addingTimeInterval(3600), gain: 48))
     }
@@ -194,5 +198,17 @@ struct AdviceTests {
         #expect(calendar.component(.minute, from: times[1]) == 0)
         #expect(calendar.component(.hour, from: times[1]) == 10)
         #expect(calendar.component(.minute, from: times[2]) == 30)
+    }
+
+    @Test(arguments: [0, 30, 59])
+    func departureSlotsAreExactWhenNowHasSeconds(seconds: Int) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let parts = DateComponents(year: 2026, month: 12, day: 13, hour: 10, minute: 17, second: seconds)
+        let now = try #require(calendar.date(from: parts))
+        let times = JourneyAssessor.departureTimes(from: now, calendar: calendar)
+        let slot = calendar.dateComponents([.hour, .minute, .second], from: times[1])
+        #expect(slot.hour == 10 && slot.minute == 30 && slot.second == 0)
+        #expect(times[2].timeIntervalSince(times[1]) == 1800)
     }
 }

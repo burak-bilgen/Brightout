@@ -72,10 +72,15 @@ struct LocationPickerView: View {
         .onAppear { appears = true }
         .sheet(isPresented: $showAddLocation) {
             ModernAddLocationView { location in
+                // A place you just added is the place you want to see: select it, go back to the
+                // home page and load its forecast.
                 withAnimation(PulseMotion.settle) {
                     savedLocations.append(location)
+                    selectedLocationID = location.id
                 }
                 onLocationsChanged(savedLocations)
+                onSelect(location)
+                dismiss()
             }
             .darkSurface()
         }
@@ -146,7 +151,7 @@ struct LocationPickerView: View {
                 .background(isCurrent ? sky.sun : sky.leaf, in: Circle())
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(location.name)
+                Text(location.displayName)
                     .font(PulseType.bodyStrong)
                     .foregroundStyle(sky.ink)
                     .fixedSize(horizontal: false, vertical: true)

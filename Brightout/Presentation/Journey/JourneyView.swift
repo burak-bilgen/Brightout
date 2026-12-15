@@ -10,6 +10,7 @@ struct JourneyView: View {
 
     @Environment(\.sky) private var sky
     @Environment(PlusStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var showPaywall = false
     /// The screen the map is drawn on, so a route can be fitted between the top bar and the panel.
@@ -46,7 +47,12 @@ struct JourneyView: View {
                 .darkSurface()
         }
         .onAppear {
+            model.allowsLaterDepartures = store.isPlus
             if model.phase == .choosing { searchFocused = true }
+        }
+        .onChange(of: store.isPlus) { _, isPlus in model.allowsLaterDepartures = isPlus }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await model.refreshTrip() } }
         }
         .task {
             await model.locate()

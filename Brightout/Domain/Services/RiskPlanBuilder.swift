@@ -10,6 +10,8 @@ enum RiskPlanBuilder {
         let highRisks = recommendation.risks.filter { $0.severity >= .high }
         guard !highRisks.isEmpty else { return [] }
 
+        // One alert per risk type per day: the id is stable, and the throttle keeps the first
+        // fire time, so opening the app again does not send the same alert five minutes later.
         return highRisks.compactMap { risk -> NotificationPlan? in
             let fireDate = calendar.date(byAdding: .minute, value: 5, to: now) ?? now.addingTimeInterval(5 * 60)
 

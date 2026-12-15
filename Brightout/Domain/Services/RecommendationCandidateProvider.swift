@@ -239,18 +239,21 @@ struct DefaultRecommendationCandidateProvider: RecommendationCandidateProvider {
     }
 
     private func relevantHours(from hourly: [HourlyWeatherPoint], now: Date, calendar: Calendar) -> [HourlyWeatherPoint] {
-        let today = hourly.filter { calendar.isDate($0.date, inSameDayAs: now) && $0.date >= now }
+        // The hour you're in counts, as on the rest of the page.
+        let upcoming = hourly.filter { $0.date.addingTimeInterval(3600) > now }
+        let today = upcoming.filter { calendar.isDate($0.date, inSameDayAs: now) }
         if !today.isEmpty {
             return Array(today.sorted { $0.date < $1.date }.prefix(24))
         }
-        return Array(hourly.filter { $0.date >= now }.sorted { $0.date < $1.date }.prefix(24))
+        return Array(upcoming.sorted { $0.date < $1.date }.prefix(24))
     }
 
     private func temperatureRangeLabel(_ temp: Double) -> String {
+        // 30°C and up used to be labelled "Ideal".
         switch temp {
-        case 30...: return L10n.text("recommendation_optimal_range")
-        case 20..<30: return L10n.text("recommendation_good_range")
-        case 10..<20: return L10n.text("recommendation_moderate_range")
+        case 18..<26: return L10n.text("recommendation_optimal_range")
+        case 12..<18, 26..<30: return L10n.text("recommendation_good_range")
+        case 5..<12, 30..<34: return L10n.text("recommendation_moderate_range")
         default: return L10n.text("recommendation_poor_range")
         }
     }

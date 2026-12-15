@@ -26,7 +26,14 @@ struct DayVerdict: Equatable {
     /// Windows that open further away than this are not worth waiting for today.
     static let horizon: TimeInterval = 16 * 3600
 
-    static func make(hours: [HourlyScoreItem], now: Date, hasSevereAlert: Bool) -> DayVerdict {
+    /// - Parameter currentTemperatureText: the temperature shown as "now" on the page. The reason line
+    ///   quotes it, so it can't say "-18°" under a big "-15°" (the hour's forecast vs. the current reading).
+    static func make(
+        hours: [HourlyScoreItem],
+        now: Date,
+        hasSevereAlert: Bool,
+        currentTemperatureText: String? = nil
+    ) -> DayVerdict {
         let sorted = hours.sorted { $0.date < $1.date }
         guard let first = sorted.first else {
             return DayVerdict(kind: .skip(bestHour: nil), score: 0)
@@ -35,7 +42,7 @@ struct DayVerdict: Equatable {
         if hasSevereAlert {
             return DayVerdict(kind: .skip(bestHour: nil), score: min(first.score, 30), reason: .alert)
         }
-        let reason = Self.reason(for: first)
+        let reason = Self.reason(for: first, temperatureText: currentTemperatureText)
 
         let windows = goodWindows(in: sorted)
 
@@ -54,10 +61,11 @@ struct DayVerdict: Equatable {
     }
 
     /// The biggest thing holding this hour back, most serious first.
-    static func reason(for hour: HourlyScoreItem) -> Reason {
+    static func reason(for hour: HourlyScoreItem, temperatureText: String? = nil) -> Reason {
+        let temperature = temperatureText ?? hour.temperatureText
         if hour.precipitationChance >= 0.4 { return .rain }
-        if hour.temperatureCelsius >= 32 { return .heat(hour.temperatureText) }
-        if hour.temperatureCelsius <= 3 { return .cold(hour.temperatureText) }
+        if hour.temperatureCelsius >= 32 { return .heat(temperature) }
+        if hour.temperatureCelsius <= 3 { return .cold(temperature) }
         if !hour.isDaylight { return .dark }
         if (hour.uvIndex ?? 0) >= 8 { return .harshSun }
         return .general

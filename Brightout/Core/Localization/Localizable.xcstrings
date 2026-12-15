@@ -5270,6 +5270,23 @@
         }
       }
     },
+    "notif_morning_body_generic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Brightout for the best hours to go out today."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün dışarı çıkmak için en iyi saatleri görmek için Brightout'u aç."
+          }
+        }
+      }
+    },
     "notif_morning_body_good": {
       "extractionState": "manual",
       "localizations": {
@@ -5368,6 +5385,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugün içeride kalmak daha iyi"
+          }
+        }
+      }
+    },
+    "notif_morning_title_generic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's call is ready"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün kararı hazır"
           }
         }
       }
@@ -9985,13 +10019,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It's %1$@ now, %2$@"
+            "value": "It's %1$@ now, feels like %2$@."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Şu an %1$@, %2$@"
+            "value": "Şu an %1$@, hissedilen %2$@."
           }
         }
       }

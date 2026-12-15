@@ -1,6 +1,6 @@
+@testable import Brightout
 import Foundation
 import Testing
-@testable import Brightout
 
 @MainActor
 struct HomeViewModelTests {
@@ -93,7 +93,12 @@ private final class MockLoadHomeRecommendationUseCase: LoadHomeRecommendationUse
 }
 
 private final class MockScheduleSmartNotificationsUseCase: ScheduleSmartNotificationsUseCase {
-    func execute(recommendation: DailyRecommendation, profile: UserComfortProfile, hourlyPoints: [HourlyWeatherPoint]) async throws -> [NotificationPlan] {
+    func execute(
+        recommendation: DailyRecommendation,
+        profile: UserComfortProfile,
+        hourlyPoints: [HourlyWeatherPoint],
+        timeZone: TimeZone
+    ) async throws -> [NotificationPlan] {
         []
     }
 }

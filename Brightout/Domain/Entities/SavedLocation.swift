@@ -11,6 +11,12 @@ struct SavedLocation: Codable, Equatable, Identifiable, Sendable {
     var locationType: LocationType = .other
     var commuteModeRaw: String = "car"
 
+    /// The name to show. "My location" is always worded in the app's current language: the stored
+    /// copy keeps the language it was saved in, which on a first launch can be the device's, not the app's.
+    var displayName: String {
+        id == Self.currentLocation.id ? L10n.text("home_current_location") : name
+    }
+
     var isHome: Bool { locationType == .home }
     var isWork: Bool { locationType == .work }
 

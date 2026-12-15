@@ -2,17 +2,6 @@ import Foundation
 
 struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
 
-    private let weatherCacheRepository: WeatherCacheRepository?
-    private let defaultProfile: UserComfortProfile
-
-    init(
-        weatherCacheRepository: WeatherCacheRepository? = nil,
-        defaultProfile: UserComfortProfile = .default
-    ) {
-        self.weatherCacheRepository = weatherCacheRepository
-        self.defaultProfile = defaultProfile
-    }
-
     private enum ScoringPenalties {
         static let hotSummerMidday = 20
         static let nighttime = 15
@@ -45,7 +34,7 @@ struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
         let adjustedTemp = apparentTemperature + profile.temperatureOffset
         let adjustedWind = (hour.windSpeedKph ?? 0) * profile.windSensitivityMultiplier
 
-        score -= goingOutTemperaturePenalty(adjustedTemp)
+        score -= Self.goingOutTemperaturePenalty(adjustedTemp)
         score -= precipitationPenalty(hour)
         score -= windPenalty(adjustedWind)
         score -= humidityPenalty(hour.humidity, apparentTemperature: adjustedTemp)
@@ -99,8 +88,9 @@ struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
         calendar: Calendar = .current,
         avoidWindows: [AvoidWindowRecommendation]
     ) -> ActivityRecommendation? {
+        // The hour you're in counts: at 14:40 the 14:00 forecast is "now".
         let nextHours = hourly
-            .filter { $0.date >= now }
+            .filter { $0.date.addingTimeInterval(3600) > now }
             .sorted { $0.date < $1.date }
             .prefix(24)
 
@@ -148,7 +138,7 @@ struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
         }
 
         let end = calendar.date(byAdding: .hour, value: 1, to: lastHour.date) ?? lastHour.date
-        let window = TimeWindow(start: firstHour.date, end: end)
+        let window = TimeWindow(start: firstHour.date, end: end, timeZone: calendar.timeZone)
         let score = WeatherScore(rawValue: bestAverage)
 
         return ActivityRecommendation(
@@ -157,80 +147,6 @@ struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
             score: score,
             reason: reason(for: activity, score: score, window: window)
         )
-    }
-
-    func scoreWindow(
-        start: Date,
-        end: Date,
-        activityType: ActivityType?
-    ) async -> WeatherScore {
-        let activity = activityType ?? .goingOutside
-        let calendar = Calendar.current
-
-        if let repo = weatherCacheRepository,
-           let snapshot = try? await repo.loadLatest() {
-            let hoursInWindow = snapshot.hourly.filter { $0.date >= start && $0.date < end }
-            if !hoursInWindow.isEmpty {
-                let scores = hoursInWindow.map {
-                    score(hour: $0, activity: activity, profile: defaultProfile, calendar: calendar)
-                }
-                let avg = scores.map(\.rawValue).reduce(0, +) / scores.count
-                return WeatherScore(rawValue: avg)
-            }
-        }
-
-        return seasonalScore(for: activity, start: start, end: end)
-    }
-
-    func bestWindows(
-        in timeSlots: [TimeWindow],
-        for activityType: ActivityType?
-    ) -> [ActivityRecommendation] {
-        let activity = activityType ?? .goingOutside
-        let calendar = Calendar.current
-
-        let recommendations: [ActivityRecommendation] = timeSlots.compactMap { window in
-            let startHour = calendar.component(.hour, from: window.start)
-            guard isActiveHour(startHour, profile: defaultProfile) else { return nil }
-
-            let month = calendar.component(.month, from: window.start)
-            let isDaylight = (6...20).contains(startHour)
-
-            let dummyHour = HourlyWeatherPoint(
-                date: window.start,
-                temperatureCelsius: 20,
-                apparentTemperatureCelsius: 20,
-                humidity: 0.50,
-                windSpeedKph: 10,
-                precipitationChance: 0.05,
-                precipitationAmountMm: 0,
-                uvIndex: uvEstimate(for: startHour, month: month),
-                conditionCode: nil,
-                isDaylight: isDaylight,
-                severeWeatherRisk: nil
-            )
-
-            var baseScore = 80
-            let penalty = activitySpecificPenalty(for: activity, hour: dummyHour, hourOfDay: startHour, calendar: calendar)
-            baseScore -= penalty
-
-            let score = WeatherScore(rawValue: max(0, baseScore))
-            let reason: String
-            if score.rawValue < 20 {
-                reason = L10n.text("reason_not_suitable")
-            } else {
-                reason = self.reason(for: activity, score: score, window: window)
-            }
-
-            return ActivityRecommendation(
-                activityType: activity,
-                bestWindow: window,
-                score: score,
-                reason: reason
-            )
-        }
-
-        return recommendations.sorted { $0.score.rawValue > $1.score.rawValue }
     }
 
     private func isActiveHour(_ hourOfDay: Int, profile: UserComfortProfile) -> Bool {
@@ -392,67 +308,19 @@ struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
         return morning.contains(hourOfDay) || evening.contains(hourOfDay)
     }
 
-    private func seasonalScore(for activity: ActivityType, start: Date, end: Date) -> WeatherScore {
-        let calendar = Calendar.current
-        let month = calendar.component(.month, from: start)
-
-        switch activity {
-        case .swimming:
-            if month <= 3 || month >= 11 {
-                return WeatherScore(rawValue: 0)
-            }
-            if month <= 5 || month >= 9 {
-                return WeatherScore(rawValue: 30)
-            }
-            return WeatherScore(rawValue: 60)
-        case .picnic, .beach:
-            if month <= 3 || month >= 11 {
-                return WeatherScore(rawValue: 10)
-            }
-            if month <= 4 || month >= 10 {
-                return WeatherScore(rawValue: 35)
-            }
-            return WeatherScore(rawValue: 65)
-        case .photography:
-            return WeatherScore(rawValue: 55)
-        case .cycling, .running, .hiking, .walking:
-            return WeatherScore(rawValue: 55)
-        case .outdoorDining, .sightseeing, .gardening:
-            return WeatherScore(rawValue: 55)
-        case .goingOutside:
-            return WeatherScore(rawValue: 55)
-        }
+    /// How far the feels-like temperature is from comfortable. Half-open ranges, so there are no gaps
+    /// between bands (26.005°C used to fall through to the cold default), and cold climbs the way heat
+    /// does: −15°C used to cost the same as 5°C and still scored as a good hour.
+    static func goingOutTemperaturePenalty(_ temperature: Double) -> Int {
+        if (12...26).contains(temperature) { return 0 }
+        let bands = temperature > 26 ? warmBands : coldBands
+        return bands.first { temperature >= $0.from }?.penalty ?? 80
     }
 
-    private func uvEstimate(for hourOfDay: Int, month: Int) -> Int {
-        guard (9...17).contains(hourOfDay) else { return 1 }
-        let isSummer = (5...8).contains(month)
-        if isSummer {
-            switch hourOfDay {
-            case 11...14: return 8
-            case 10, 15: return 6
-            default: return 4
-            }
-        } else {
-            switch hourOfDay {
-            case 11...14: return 4
-            default: return 2
-            }
-        }
-    }
-
-    private func goingOutTemperaturePenalty(_ temperature: Double) -> Int {
-        switch temperature {
-        case 12...26: 0
-        case 26.01...29: 15
-        case 29.01...32: 35
-        case 32.01...35: 50
-        case 35.01...38: 65
-        case 38.01...: 85
-        case 6..<12: 10
-        default: 22
-        }
-    }
+    /// Lower bound and penalty, hottest first.
+    private static let warmBands: [(from: Double, penalty: Int)] = [(38, 85), (35, 65), (32, 50), (29, 35), (26, 15)]
+    /// Lower bound and penalty, mildest first; below -15°C the penalty is 80.
+    private static let coldBands: [(from: Double, penalty: Int)] = [(6, 10), (0, 22), (-5, 35), (-10, 50), (-15, 65)]
 
     private func precipitationPenalty(_ hour: HourlyWeatherPoint) -> Int {
         let chance = hour.precipitationChance ?? 0

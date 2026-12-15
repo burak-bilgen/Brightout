@@ -42,9 +42,14 @@ struct WeatherWidgetData: Codable, Equatable, Sendable {
         }
     }
 
-    private static let staleThreshold: TimeInterval = 3600 * 2
+    static let staleThreshold: TimeInterval = 3600 * 2
 
-    static func loadDetailed() -> LoadResult {
+    /// Whether this forecast is too old to show as current at `date`.
+    func isStale(at date: Date) -> Bool {
+        date.timeIntervalSince(lastUpdated) > Self.staleThreshold
+    }
+
+    static func loadDetailed(at now: Date = Date()) -> LoadResult {
         guard let defaults = UserDefaults(suiteName: Self.appGroupSuiteName) else {
             return .noSuite
         }
@@ -62,7 +67,7 @@ struct WeatherWidgetData: Codable, Equatable, Sendable {
 
         do {
             let decoded = try JSONDecoder().decode(Self.self, from: decrypted)
-            let age = -decoded.lastUpdated.timeIntervalSinceNow
+            let age = now.timeIntervalSince(decoded.lastUpdated)
             if age > staleThreshold {
                 return .stale(decoded, ageSeconds: age)
             }

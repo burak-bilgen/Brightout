@@ -5,7 +5,6 @@ final class HomeViewStateFactory {
     private let dateProvider: DateProvider
     let activityWindowScoringEngine: ActivityWindowScoringEngine
     private let mapper: WeatherPresentationMapper
-    private let yesterday = YesterdayComparison()
 
     init(
         dateProvider: DateProvider = SystemDateProvider(),
@@ -22,27 +21,53 @@ final class HomeViewStateFactory {
         profile: UserComfortProfile,
         unitSystem: UnitSystem = .current
     ) -> HomeViewState {
-        HomeViewState(
+        let calendar = result.calendar
+        return HomeViewState(
             recommendation: result.recommendation,
             assistant: makeAssistantState(from: result),
-            currentWeather: makeCurrentWeatherState(from: result.currentWeather, dailyPoints: result.dailyPoints, unitSystem: unitSystem),
-            dailyForecasts: makeDailyForecasts(from: result.dailyPoints, unitSystem: unitSystem),
-            hourlyScores: makeHourlyScores(from: result.hourlyPoints, profile: profile, unitSystem: unitSystem),
+            currentWeather: makeCurrentWeatherState(
+                from: result.currentWeather,
+                dailyPoints: result.dailyPoints,
+                unitSystem: unitSystem,
+                calendar: calendar
+            ),
+            dailyForecasts: makeDailyForecasts(from: result.dailyPoints, unitSystem: unitSystem, calendar: calendar),
+            hourlyScores: makeHourlyScores(
+                from: result.hourlyPoints,
+                profile: profile,
+                unitSystem: unitSystem,
+                calendar: calendar
+            ),
             lastUpdatedText: lastUpdatedText(for: result.weatherFetchedAt),
             isUsingCachedWeather: result.isUsingCachedWeather,
             warningMessage: result.warningMessage,
             attribution: result.attribution,
-            atmosphere: makeAtmosphere(from: result.currentWeather, today: result.dailyPoints.first, unitSystem: unitSystem),
+            atmosphere: makeAtmosphere(
+                from: result.currentWeather,
+                today: today(in: result.dailyPoints, calendar: calendar),
+                unitSystem: unitSystem
+            ),
             nowcast: Nowcast.make(minutes: result.minutePoints, now: dateProvider.now),
-            yesterdayText: yesterdayText(for: result)
+            yesterdayText: yesterdayText(for: result, calendar: calendar),
+            location: result.usedLocation,
+            timeZone: result.timeZone
         )
     }
 }
 
 private extension HomeViewStateFactory {
-    func yesterdayText(for result: HomeRecommendationResult) -> String? {
-        guard let today = result.dailyPoints.first, let place = result.usedLocation else { return nil }
-        let difference = yesterday.record(
+    /// The forecast day that is "today" where the place is. WeatherKit's first day can still be
+    /// yesterday's for a few minutes after local midnight.
+    func today(in dailyPoints: [DailyWeatherPoint], calendar: Calendar) -> DailyWeatherPoint? {
+        dailyPoints.first { calendar.isDate($0.date, inSameDayAs: dateProvider.now) } ?? dailyPoints.first
+    }
+
+    func yesterdayText(for result: HomeRecommendationResult, calendar: Calendar) -> String? {
+        guard let today = today(
+            in: result.dailyPoints,
+            calendar: calendar
+        ), let place = result.usedLocation else { return nil }
+        let difference = YesterdayComparison(calendar: calendar).record(
             todayHigh: today.highTemperatureCelsius,
             latitude: place.latitude,
             longitude: place.longitude,
@@ -240,7 +265,8 @@ private extension HomeViewStateFactory {
     func makeCurrentWeatherState(
         from current: CurrentWeatherPoint,
         dailyPoints: [DailyWeatherPoint],
-        unitSystem: UnitSystem
+        unitSystem: UnitSystem,
+        calendar: Calendar
     ) -> HomeCurrentWeatherViewState {
         let humidityText = current.humidity.map { String(format: "%.0f%%", $0 * 100) } ?? "–"
 
@@ -256,11 +282,11 @@ private extension HomeViewStateFactory {
 
         let uvText = current.uvIndex.map { String($0) } ?? "–"
 
-        let today = dailyPoints.first
+        let today = today(in: dailyPoints, calendar: calendar)
         let highText = today.map { mapper.temperatureText($0.highTemperatureCelsius, unitSystem: unitSystem) } ?? "–"
         let lowText = today.map { mapper.temperatureText($0.lowTemperatureCelsius, unitSystem: unitSystem) } ?? "–"
 
-        let sunriseSunset = makeSunriseSunsetText(from: dailyPoints)
+        let sunriseSunset = makeSunriseSunsetText(from: today, calendar: calendar)
 
         return HomeCurrentWeatherViewState(
             temperatureText: mapper.temperatureText(current.temperatureCelsius, unitSystem: unitSystem),
@@ -277,12 +303,14 @@ private extension HomeViewStateFactory {
         )
     }
 
-    func makeSunriseSunsetText(from dailyPoints: [DailyWeatherPoint]) -> (String, String)? {
-        guard let today = dailyPoints.first,
+    func makeSunriseSunsetText(from today: DailyWeatherPoint?, calendar: Calendar) -> (String, String)? {
+        guard let today,
               let sunrise = today.sunrise,
               let sunset = today.sunset else { return nil }
 
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "HH:mm"
         return (formatter.string(from: sunrise), formatter.string(from: sunset))
     }
@@ -290,8 +318,11 @@ private extension HomeViewStateFactory {
 }
 
 private extension HomeViewStateFactory {
-    func makeDailyForecasts(from dailyPoints: [DailyWeatherPoint], unitSystem: UnitSystem) -> [DailyForecastItem] {
-        let calendar = Calendar.current
+    func makeDailyForecasts(
+        from dailyPoints: [DailyWeatherPoint],
+        unitSystem: UnitSystem,
+        calendar: Calendar
+    ) -> [DailyForecastItem] {
         let todayStart = calendar.startOfDay(for: dateProvider.now)
 
         return dailyPoints.map { point in
@@ -336,10 +367,13 @@ private extension HomeViewStateFactory {
     func makeHourlyScores(
         from hourlyPoints: [HourlyWeatherPoint],
         profile: UserComfortProfile,
-        unitSystem: UnitSystem
+        unitSystem: UnitSystem,
+        calendar: Calendar
     ) -> [HourlyScoreItem] {
-        hourlyPoints
-            .filter { $0.date >= dateProvider.now.addingTimeInterval(-15 * 60) }
+        let now = dateProvider.now
+        // Starts with the hour you're in, whatever the minute: at 14:40 the 14:00 forecast is "now".
+        return hourlyPoints
+            .filter { $0.date.addingTimeInterval(3600) > now }
             .sorted { $0.date < $1.date }
             .prefix(24)
             .map { point in
@@ -347,12 +381,12 @@ private extension HomeViewStateFactory {
                     hour: point,
                     activity: .goingOutside,
                     profile: profile,
-                    calendar: .current
+                    calendar: calendar
                 )
 
                 return HourlyScoreItem(
                     date: point.date,
-                    hour: Calendar.current.component(.hour, from: point.date),
+                    hour: calendar.component(.hour, from: point.date),
                     score: score.rawValue,
                     symbolName: point.symbolName ?? mapper.symbolName(for: point.conditionCode, isDaylight: point.isDaylight),
                     temperatureText: mapper.temperatureText(point.temperatureCelsius, unitSystem: unitSystem),

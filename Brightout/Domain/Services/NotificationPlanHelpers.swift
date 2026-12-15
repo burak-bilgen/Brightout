@@ -3,6 +3,9 @@ import Foundation
 enum NotificationPlanHelpers {
 
     static func isWorthNotifying(plan: NotificationPlan, calendar: Calendar) -> Bool {
+        // The morning notification comes at the time the user picked, even 06:30.
+        if plan.category == .morningBriefing { return true }
+
         let hour = calendar.component(.hour, from: plan.fireDate)
 
         if hour >= 23 || hour < 7 {

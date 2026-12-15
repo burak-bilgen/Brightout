@@ -34,20 +34,7 @@ final class UserNotificationRepository: NotificationRepository {
         await cancelPendingSmartNotifications()
 
         for plan in plans {
-            let content = UNMutableNotificationContent()
-            let titleAndBody = NotificationContentFactory.titleAndBody(for: plan)
-            content.title = titleAndBody.title
-            content.body = titleAndBody.body
-            content.sound = .default
-            content.badge = 0
-
-            content.categoryIdentifier = plan.category.rawValue
-
-            if plan.priority >= 70 {
-                content.interruptionLevel = .timeSensitive
-            } else {
-                content.interruptionLevel = .passive
-            }
+            let content = Self.content(for: plan)
 
             let secondsUntilFire = plan.fireDate.timeIntervalSince(Date())
             let trigger: UNNotificationTrigger
@@ -68,6 +55,19 @@ final class UserNotificationRepository: NotificationRepository {
 
             try await center.add(request)
         }
+    }
+
+    static func content(for plan: NotificationPlan) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        let titleAndBody = NotificationContentFactory.titleAndBody(for: plan)
+        content.title = titleAndBody.title
+        content.body = titleAndBody.body
+        content.sound = .default
+        content.badge = 0
+        content.categoryIdentifier = plan.category.rawValue
+        // Not .timeSensitive: that needs an entitlement the app does not have, and iOS ignores it without one.
+        content.interruptionLevel = plan.priority >= 70 ? .active : .passive
+        return content
     }
 
     func cancelPendingSmartNotifications() async {

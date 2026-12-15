@@ -32,7 +32,7 @@ Everything else is free.
 
 ## Structure
 
-The app was called ForeWiz before it shipped as Brightout. The bundle ID, the app group and stored keys (`com.forewiz.*`, `forewiz.*`) keep the old name on purpose: changing them would make updates lose users' settings, widgets and subscriptions.
+The app was called ForeWiz before it shipped as Brightout. The bundle IDs, the app group, stored keys (`com.forewiz.*`, `forewiz.*`), subscription product IDs, background task IDs, the widget kind and the `forewiz://` URL scheme keep the old name on purpose: changing them would make updates lose users' settings, widgets, subscriptions and saved links.
 
 | Path | Contents |
 |---|---|
@@ -43,7 +43,6 @@ The app was called ForeWiz before it shipped as Brightout. The bundle ID, the ap
 | `BrightoutTests/`, `Packages/WizPathKit/Tests` | Tests |
 | `Configuration/Brightout.storekit` | Local StoreKit configuration for testing Plus |
 | `site/` | Support and privacy pages, published by `scripts/publish-site.sh` |
-| `docs/ASO.md` | App Store name, subtitle and keywords per locale |
 
 Scoring lives outside the UI and is tested directly. The journey engine has no UI and no networking of its own: routing and weather are passed in, so the tests run without either.
 

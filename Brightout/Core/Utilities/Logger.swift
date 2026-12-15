@@ -2,21 +2,21 @@ import OSLog
 import Foundation
 
 enum AppLogger {
-    static let app = Logger(subsystem: "com.forewiz.app", category: "app")
-    static let weather = Logger(subsystem: "com.forewiz.app", category: "weather")
-    static let notifications = Logger(subsystem: "com.forewiz.app", category: "notifications")
-    static let location = Logger(subsystem: "com.forewiz.app", category: "location")
-    static let persistence = Logger(subsystem: "com.forewiz.app", category: "persistence")
-    static let network = Logger(subsystem: "com.forewiz.app", category: "network")
-    static let performance = Logger(subsystem: "com.forewiz.app", category: "performance")
-    static let analytics = Logger(subsystem: "com.forewiz.app", category: "analytics")
-    static let ui = Logger(subsystem: "com.forewiz.app", category: "ui")
-    static let lifecycle = Logger(subsystem: "com.forewiz.app", category: "lifecycle")
-    static let cache = Logger(subsystem: "com.forewiz.app", category: "cache")
-    static let widget = Logger(subsystem: "com.forewiz.app", category: "widget")
-    static let shortcuts = Logger(subsystem: "com.forewiz.app", category: "shortcuts")
-    static let wizPath = Logger(subsystem: "com.forewiz.app", category: "wizpath")
-    static let search = Logger(subsystem: "com.forewiz.app", category: "search")
+    static let app = Logger(subsystem: "com.brightout.app", category: "app")
+    static let weather = Logger(subsystem: "com.brightout.app", category: "weather")
+    static let notifications = Logger(subsystem: "com.brightout.app", category: "notifications")
+    static let location = Logger(subsystem: "com.brightout.app", category: "location")
+    static let persistence = Logger(subsystem: "com.brightout.app", category: "persistence")
+    static let network = Logger(subsystem: "com.brightout.app", category: "network")
+    static let performance = Logger(subsystem: "com.brightout.app", category: "performance")
+    static let analytics = Logger(subsystem: "com.brightout.app", category: "analytics")
+    static let ui = Logger(subsystem: "com.brightout.app", category: "ui")
+    static let lifecycle = Logger(subsystem: "com.brightout.app", category: "lifecycle")
+    static let cache = Logger(subsystem: "com.brightout.app", category: "cache")
+    static let widget = Logger(subsystem: "com.brightout.app", category: "widget")
+    static let shortcuts = Logger(subsystem: "com.brightout.app", category: "shortcuts")
+    static let wizPath = Logger(subsystem: "com.brightout.app", category: "wizpath")
+    static let search = Logger(subsystem: "com.brightout.app", category: "search")
 }
 
 enum LogLevel: String, CaseIterable {
@@ -75,7 +75,7 @@ enum AppLog {
 
 extension AppLogger {
     static func logError(_ error: Error, category: String = "app", file: String = #file, function: String = #function, line: Int = #line) {
-        let logger = Logger(subsystem: "com.forewiz.app", category: category)
+        let logger = Logger(subsystem: "com.brightout.app", category: category)
         let fileName = (file as NSString).lastPathComponent
         logger.error("Error at \(fileName):\(line) in \(function): \(error.localizedDescription, privacy: .private)")
 
