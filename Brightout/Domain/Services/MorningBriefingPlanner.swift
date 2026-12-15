@@ -8,7 +8,8 @@ enum MorningBriefingPlanner {
         profile: UserComfortProfile,
         now: Date,
         calendar: Calendar,
-        commuteService: CommuteRouteService? = nil
+        commuteService: CommuteRouteService? = nil,
+        forecastAt: ((Date) -> DailyRecommendation?)? = nil
     ) async -> NotificationPlan? {
         let preference = profile.notificationPreferences.first { $0.category == .morningBriefing }
         let preferredTime = preference?.preferredTime ?? DateComponents(hour: 7, minute: 0)
@@ -31,19 +32,35 @@ enum MorningBriefingPlanner {
             fireDate = nextDay
         }
 
-        let commuteBriefing = await buildCommuteBriefing(profile: profile, commuteService: commuteService)
-        let body = buildBody(
-            recommendation: recommendation,
-            now: now,
-            calendar: calendar,
-            commuteBriefing: commuteBriefing
-        )
+        // Words about the morning it arrives in. Without a forecast for then, fall back to today's
+        // advice only when it is about the same day (planned early that morning).
+        let morningAdvice: DailyRecommendation?
+        if let forecast = forecastAt?(fireDate) {
+            morningAdvice = forecast
+        } else if calendar.isDate(fireDate, inSameDayAs: now) {
+            morningAdvice = recommendation
+        } else {
+            // No forecast for that morning: say nothing about it rather than repeat today's advice.
+            morningAdvice = nil
+        }
+
+        let commuteBriefing = await buildCommuteBriefing(profile: profile, commuteService: commuteService, at: fireDate)
+        let title: String
+        let body: String
+        if let morningAdvice {
+            title = Self.title(for: morningAdvice.outdoorDecision)
+            body = buildBody(recommendation: morningAdvice, now: fireDate, calendar: calendar, commuteBriefing: commuteBriefing)
+        } else {
+            title = L10n.text("notif_morning_title_generic")
+            body = ([L10n.text("notif_morning_body_generic")] + (commuteBriefing.map { [buildCommuteSection($0)] } ?? []))
+                .joined(separator: " ")
+        }
 
         return NotificationPlan(
             id: NotificationPlanHelpers.stableID(category: .morningBriefing, fireDate: fireDate, calendar: calendar),
             category: .morningBriefing,
             fireDate: fireDate,
-            title: title(for: recommendation.outdoorDecision),
+            title: title,
             body: body,
             priority: 70,
             reason: "morning_weather_summary"
@@ -52,7 +69,8 @@ enum MorningBriefingPlanner {
 
     private static func buildCommuteBriefing(
         profile: UserComfortProfile,
-        commuteService: CommuteRouteService?
+        commuteService: CommuteRouteService?,
+        at departure: Date
     ) async -> CommuteBriefing? {
         guard let commuteService = commuteService else { return nil }
         // The commute line plans a real route, which is a Plus feature.
@@ -62,7 +80,8 @@ enum MorningBriefingPlanner {
         return await commuteService.commuteBriefing(
             home: home,
             work: work,
-            mode: TravelMode(rawValue: home.commuteModeRaw) ?? .car
+            mode: TravelMode(rawValue: home.commuteModeRaw) ?? .car,
+            now: departure
         )
     }
 

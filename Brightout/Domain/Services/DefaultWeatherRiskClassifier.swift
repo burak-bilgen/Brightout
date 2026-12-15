@@ -5,29 +5,32 @@ struct DefaultWeatherRiskClassifier {
 
     func uniqueRisks(
         from hourly: [HourlyWeatherPoint],
-        current: CurrentWeatherPoint,
+        current: CurrentWeatherPoint?,
         calendar: Calendar
     ) -> [WeatherRisk] {
-        let currentAsHour = HourlyWeatherPoint(
-            date: current.date,
-            temperatureCelsius: current.temperatureCelsius,
-            apparentTemperatureCelsius: current.apparentTemperatureCelsius,
-            humidity: current.humidity,
-            windSpeedKph: current.windSpeedKph,
-            precipitationChance: current.precipitationChance,
-            precipitationAmountMm: current.precipitationAmountMm,
-            uvIndex: current.uvIndex,
-            conditionCode: current.conditionCode,
-            isDaylight: current.isDaylight,
-            severeWeatherRisk: current.severeWeatherRisk
-        )
+        let currentAsHour = current.map { current in
+            HourlyWeatherPoint(
+                date: current.date,
+                temperatureCelsius: current.temperatureCelsius,
+                apparentTemperatureCelsius: current.apparentTemperatureCelsius,
+                humidity: current.humidity,
+                windSpeedKph: current.windSpeedKph,
+                precipitationChance: current.precipitationChance,
+                precipitationAmountMm: current.precipitationAmountMm,
+                uvIndex: current.uvIndex,
+                conditionCode: current.conditionCode,
+                isDaylight: current.isDaylight,
+                severeWeatherRisk: current.severeWeatherRisk
+            )
+        }
 
-        let allHours = [currentAsHour] + hourly
+        let allHours = (currentAsHour.map { [$0] } ?? []) + hourly
         let allRisks = allHours.flatMap { risks(for: $0, calendar: calendar) }
         var bestByType: [WeatherRiskType: WeatherRisk] = [:]
 
-        let rainHours = allHours.filter { isRainyHour($0) }
-        if !rainHours.isEmpty, let mergedRain = mergeRainRisk(from: rainHours, calendar: calendar) {
+        // Rain is judged on the hourly forecast only: "now" carries an intensity in mm/h, not an
+        // hourly amount, and the next-hour line already covers rain that is falling right now.
+        if let mergedRain = mergeRainRisk(from: hourly.filter(isRainyHour), calendar: calendar) {
             bestByType[.rain] = mergedRain
         }
 
@@ -51,38 +54,39 @@ struct DefaultWeatherRiskClassifier {
         (hour.precipitationChance ?? 0) >= 0.5 || (hour.precipitationAmountMm ?? 0) >= 1
     }
 
+    /// The first spell of rain: consecutive rainy hours only. Rain at 09:00 and again at 18:00 used to be
+    /// reported as one long "09:00–19:00" spell.
     private func mergeRainRisk(from rainHours: [HourlyWeatherPoint], calendar: Calendar) -> WeatherRisk? {
-        guard let first = rainHours.first, let last = rainHours.last else { return nil }
+        let sorted = rainHours.sorted { $0.date < $1.date }
+        guard let first = sorted.first else { return nil }
 
-        let sortedHours = rainHours.sorted { $0.date < $1.date }
-        let maxChance = sortedHours.map { $0.precipitationChance ?? 0 }.max() ?? 0
-        let totalMm = sortedHours.map { $0.precipitationAmountMm ?? 0 }.reduce(0, +)
-        let maxMm = sortedHours.map { $0.precipitationAmountMm ?? 0 }.max() ?? 0
-
-        let severity: RiskLevel
-        if maxChance >= 0.75 || maxMm >= 2 {
-            severity = .high
-        } else {
-            severity = .medium
+        var spell = [first]
+        for hour in sorted.dropFirst() {
+            guard let last = spell.last, hour.date.timeIntervalSince(last.date) <= 3600 else { break }
+            spell.append(hour)
         }
 
+        // Severity looks at all the rain ahead; the times describe the first spell.
+        let maxChance = sorted.map { $0.precipitationChance ?? 0 }.max() ?? 0
+        let maxMm = sorted.map { $0.precipitationAmountMm ?? 0 }.max() ?? 0
+        let severity: RiskLevel = (maxChance >= 0.75 || maxMm >= 2) ? .high : .medium
+
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "HH:mm"
-        formatter.locale = Locale(identifier: "tr_TR")
 
+        let last = spell[spell.count - 1]
         let startTime = formatter.string(from: first.date)
-        let endTime = formatter.string(from: calendar.date(byAdding: .hour, value: 1, to: last.date) ?? last.date)
-
-        let avgChance = Int((sortedHours.map { $0.precipitationChance ?? 0 }.reduce(0, +) / Double(sortedHours.count) * 100).rounded())
-
-        let title = L10n.text("risk_rain_high")
-        let message = String(format: L10n.text("risk_rain_merged_message"), startTime, endTime, avgChance, String(format: "%.1f", totalMm))
+        let endTime = formatter.string(from: last.date.addingTimeInterval(3600))
+        let avgChance = Int((spell.map { $0.precipitationChance ?? 0 }.reduce(0, +) / Double(spell.count) * 100).rounded())
+        let totalMm = spell.map { $0.precipitationAmountMm ?? 0 }.reduce(0, +)
 
         return WeatherRisk(
             type: .rain,
             severity: severity,
-            title: title,
-            message: message
+            title: L10n.text("risk_rain_high"),
+            message: String(format: L10n.text("risk_rain_merged_message"), startTime, endTime, avgChance, String(format: "%.1f", totalMm))
         )
     }
 
@@ -157,7 +161,7 @@ struct DefaultWeatherRiskClassifier {
         }
 
         let end = calendar.date(byAdding: .hour, value: 1, to: last.date) ?? last.date
-        let window = TimeWindow(start: first.date, end: end)
+        let window = TimeWindow(start: first.date, end: end, timeZone: calendar.timeZone)
         windows.append(
             AvoidWindowRecommendation(
                 window: window,
@@ -188,7 +192,7 @@ struct DefaultWeatherRiskClassifier {
             )
         }
 
-        if !(6..<22).contains(hourOfDay) && hour.apparentTemperatureCelsius >= 24 {
+        if !(6..<22).contains(hourOfDay) && hour.apparentTemperatureCelsius >= 28 {
             return WeatherRisk(
                 type: .heat,
                 severity: .medium,
@@ -259,8 +263,9 @@ struct DefaultWeatherRiskClassifier {
         let hourOfDay = calendar.component(.hour, from: hour.date)
         let apparentTemp = hour.apparentTemperatureCelsius
 
-        if !(6..<20).contains(hourOfDay) && apparentTemp > 20 {
-            let severity: RiskLevel = apparentTemp >= 25 ? .high : .medium
+        // Evenings: a warm 25°C evening is pleasant, not a danger. Only a genuinely hot one is flagged.
+        if !(6..<20).contains(hourOfDay) && apparentTemp >= 28 && apparentTemp < 40 {
+            let severity: RiskLevel = apparentTemp >= 32 ? .high : .medium
             return WeatherRisk(
                 type: .heat,
                 severity: severity,
@@ -338,13 +343,15 @@ struct DefaultWeatherRiskClassifier {
     }
 
     private func coldRisk(for hour: HourlyWeatherPoint) -> WeatherRisk? {
-        guard hour.apparentTemperatureCelsius <= 5 else {
+        // Cold you dress for is not a danger: below freezing is worth a note, deep cold is serious.
+        let feels = hour.apparentTemperatureCelsius
+        guard feels <= 0 else {
             return nil
         }
 
         return WeatherRisk(
             type: .cold,
-            severity: hour.apparentTemperatureCelsius <= 0 ? .high : .medium,
+            severity: feels <= -20 ? .extreme : (feels <= -10 ? .high : .medium),
             title: L10n.text("risk_cold_feels"),
             message: L10n.text("risk_cold_message")
         )

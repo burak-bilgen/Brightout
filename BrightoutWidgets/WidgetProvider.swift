@@ -34,16 +34,14 @@ struct BrightoutWidgetProvider: TimelineProvider {
     }
 
     private func entryFromCache(at date: Date = Date()) -> BrightoutWidgetEntry {
-        let result = WeatherWidgetData.loadDetailed()
+        // Staleness is judged at each entry's own time: an entry for 4 hours from now, made from a
+        // forecast fetched an hour ago, is stale when it shows, even though the forecast is fresh now.
+        let result = WeatherWidgetData.loadDetailed(at: date)
         let hours = WidgetHours.load()
 
         switch result {
-        case .success(let data):
-            return .with(data: data, at: date, isStale: false, hours: hours)
-
-        case .stale(let data, _):
-
-            return .with(data: data, at: date, isStale: true, hours: hours)
+        case .success(let data), .stale(let data, _):
+            return .with(data: data, at: date, isStale: data.isStale(at: date), hours: hours)
 
         case .noSuite:
             return .configurationError

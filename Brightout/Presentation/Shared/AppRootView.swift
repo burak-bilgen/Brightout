@@ -87,7 +87,7 @@ private struct HomeRootView: View {
         self.coordinator = coordinator
         let selectedLocation = coordinator.profile.savedLocations
             .first { $0.id == coordinator.profile.selectedLocationID }
-        let name = selectedLocation?.name ?? L10n.text("home_current_location")
+        let name = selectedLocation?.displayName ?? L10n.text("home_current_location")
         _homeViewModel = State(wrappedValue: HomeViewModel(
             loadHomeRecommendationUseCase: coordinator.container.loadHomeRecommendationUseCase,
             scheduleSmartNotificationsUseCase: coordinator.container.scheduleSmartNotificationsUseCase,
@@ -152,6 +152,7 @@ private struct HomeRootView: View {
             }
 
             Task { await homeViewModel.refreshWhenAppBecomesActive() }
+            Task { await JourneyViewModel.endFinishedTrips() }
         }
     }
 

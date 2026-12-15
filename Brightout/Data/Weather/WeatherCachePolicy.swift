@@ -16,12 +16,18 @@ struct WeatherCachePolicy {
         freshInterval: TimeInterval = 20 * 60,
         usableInterval: TimeInterval = 6 * 60 * 60,
         minFreshInterval: TimeInterval = 10 * 60,
-        maxUsableInterval: TimeInterval = 12 * 60 * 60
+        maxUsableInterval: TimeInterval? = nil
     ) {
         self.baseFreshInterval = freshInterval
         self.baseUsableInterval = usableInterval
         self.minFreshInterval = minFreshInterval
-        self.maxUsableInterval = maxUsableInterval
+        self.maxUsableInterval = maxUsableInterval ?? usableInterval * 2
+    }
+
+    /// Whether a stored forecast is worth keeping at all: the longest any freshness rule would still use it.
+    /// The store keeps this long; whether a forecast is usable right now is decided with `freshness`.
+    func isRetainable(fetchedAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(fetchedAt) <= max(baseUsableInterval, maxUsableInterval)
     }
 
     func freshness(for fetchedAt: Date, now: Date) -> WeatherCacheFreshness {

@@ -21,7 +21,8 @@ final class OnboardingViewModel {
     init(
         locationRepository: LocationRepository,
         notificationRepository: NotificationRepository,
-        profile: UserComfortProfile = .default
+        profile: UserComfortProfile = .default,
+        currentLanguageCode: String = L10n.currentLanguageCode
     ) {
         self.locationRepository = locationRepository
         self.notificationRepository = notificationRepository
@@ -32,7 +33,7 @@ final class OnboardingViewModel {
             self.commuteModeRaw = home.commuteModeRaw
         }
         self.favoriteActivities = profile.favoriteActivities
-        let currentCode = L10n.currentLanguageCode
+        let currentCode = currentLanguageCode
         selectedLanguage = AppLanguage.allCases.first { $0.localeIdentifier == currentCode } ?? profile.language
 
     }

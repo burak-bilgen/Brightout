@@ -13,6 +13,10 @@ struct HomeViewState: Equatable {
     var atmosphere: AtmosphereViewState? = nil
     var nowcast: Nowcast? = nil
     var yesterdayText: String? = nil
+    /// The place this forecast is for.
+    var location: LocationCoordinate? = nil
+    /// The place's time zone: every clock time on the page is shown in it.
+    var timeZone: TimeZone = .current
 }
 
 struct HomeAssistantViewState: Equatable {

@@ -39,7 +39,9 @@ struct DefaultCommuteRouteService: CommuteRouteService {
 
         let towardWork = Calendar.current.component(.hour, from: now) < 13
         let (origin, destination) = towardWork ? (home, work) : (work, home)
-        let key = "\(origin.latitude),\(origin.longitude)>\(destination.latitude),\(destination.longitude)|\(mode.rawValue)"
+        // The departure hour is part of the key: tomorrow morning's commute is not this evening's.
+        let hourSlot = Int(now.timeIntervalSince1970 / 1800)
+        let key = "\(origin.latitude),\(origin.longitude)>\(destination.latitude),\(destination.longitude)|\(mode.rawValue)|\(hourSlot)"
 
         if let cached = await CommuteCache.shared.value(for: key, now: now) {
             return cached
@@ -74,7 +76,7 @@ private actor CommuteCache {
     private var entries: [String: (briefing: CommuteBriefing, at: Date)] = [:]
 
     func value(for key: String, now: Date) -> CommuteBriefing? {
-        guard let entry = entries[key], now.timeIntervalSince(entry.at) < 30 * 60 else { return nil }
+        guard let entry = entries[key], abs(now.timeIntervalSince(entry.at)) < 30 * 60 else { return nil }
         return entry.briefing
     }
 

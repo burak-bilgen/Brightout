@@ -96,7 +96,7 @@ struct WeatherCacheRepositoryTests {
         #expect(loaded == nil)
     }
 
-    @Test("Cache overwrites existing data")
+    @Test("Latest forecast is the newest one; each city keeps its own")
     func testCacheOverwrite() async throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: WeatherSnapshotModel.self, configurations: config)
@@ -142,7 +142,7 @@ struct WeatherCacheRepositoryTests {
             ),
             hourly: [],
             daily: [],
-            fetchedAt: Date(),
+            fetchedAt: Date().addingTimeInterval(1),
             attribution: nil
         )
 
@@ -152,6 +152,7 @@ struct WeatherCacheRepositoryTests {
         let loaded = try await repository.loadLatest()
 
         #expect(loaded?.location.latitude == 40.0)
+        #expect(try await repository.load(for: LocationCoordinate(latitude: 41.0, longitude: 29.0))?.location.latitude == 41.0)
         #expect(loaded?.current.temperatureCelsius == 30.0)
     }
 }

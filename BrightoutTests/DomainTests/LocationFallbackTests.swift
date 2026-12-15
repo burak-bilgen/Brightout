@@ -4,6 +4,7 @@ import Testing
 
 /// When the device location cannot be read, the home page must never ask for the forecast at 0,0
 /// (the "My Location" placeholder): that shows the middle of the Atlantic.
+@MainActor
 struct LocationFallbackTests {
     @Test func zeroCoordinateIsNotUsable() {
         #expect(!LocationCoordinate(latitude: 0, longitude: 0).isUsable)
@@ -50,9 +51,10 @@ struct LocationFallbackTests {
     private func makeUseCase(
         weather: RecordingWeatherRepository,
         profile: UserComfortProfile,
-        cache: InMemoryCache = InMemoryCache(snapshot: nil)
+        cache: InMemoryCache? = nil
     ) -> DefaultLoadHomeRecommendationUseCase {
-        DefaultLoadHomeRecommendationUseCase(
+        let cache = cache ?? InMemoryCache(snapshot: nil)
+        return DefaultLoadHomeRecommendationUseCase(
             locationRepository: DeniedLocationRepository(),
             weatherRepository: weather,
             weatherCacheRepository: cache,

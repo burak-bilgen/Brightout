@@ -45,6 +45,9 @@ final class HomeViewModel {
     @ObservationIgnored private var liveRetryTask: Task<Void, Never>?
 
     private var selectedLocation: SavedLocation?
+    /// Bumped by every load. A load that finishes after a newer one started is thrown away, so a slow
+    /// answer for the previous city can never replace the city the user just picked.
+    @ObservationIgnored private var loadGeneration = 0
     private var cachedResult: HomeRecommendationResult?
     private var cachedProfile: UserComfortProfile?
 
@@ -98,12 +101,24 @@ final class HomeViewModel {
             return
         }
 
-        await load(forceRefresh: true, showsLoading: false, retryCachedResult: true)
+        // Coming back from Control Center or a notification should not cost a WeatherKit request:
+        // a forecast younger than the cache's fresh interval is reused, for this place only.
+        await load(forceRefresh: false, showsLoading: false, retryCachedResult: true)
+    }
+
+    /// The saved places changed. If the place on screen was deleted, fall back to "My Location".
+    func savedLocationsDidChange(_ locations: [SavedLocation]) async {
+        guard let selectedLocation, selectedLocation.id != SavedLocation.currentLocation.id,
+              locations.contains(where: { $0.id == selectedLocation.id }) == false else { return }
+        await changeLocation(to: .currentLocation)
     }
 
     func changeLocation(to location: SavedLocation) async {
+        liveRetryTask?.cancel()
         selectedLocation = location
-        selectedLocationName = location.name
+        selectedLocationName = location.id == SavedLocation.currentLocation.id
+            ? L10n.text("home_current_location")
+            : location.name
 
         do {
             var updatedProfile = try await preferencesRepository.loadProfile()
@@ -122,6 +137,8 @@ final class HomeViewModel {
         showsLoading: Bool = true,
         retryCachedResult: Bool = false
     ) async {
+        loadGeneration += 1
+        let generation = loadGeneration
         let previousState = state
         if showsLoading {
             state = .loading
@@ -142,6 +159,13 @@ final class HomeViewModel {
             let result = try await loadHomeRecommendationUseCase
                 .execute(forceRefresh: forceRefresh, targetLocation: targetLocation)
             let profile = try await preferencesRepository.loadProfile()
+            guard generation == loadGeneration else { return }
+            // Never show a forecast under a name it doesn't belong to.
+            if let targetLocation {
+                guard let used = result.usedLocation, used.isNear(targetLocation) else {
+                    throw AppError.weatherUnavailable
+                }
+            }
             self.cachedResult = result
             self.cachedProfile = profile
             self.particleIntensity = profile.weatherParticleIntensity
@@ -154,7 +178,14 @@ final class HomeViewModel {
                 profile: profile
             )
             state = .loaded(viewState)
-            WidgetHoursStore.write(viewState.hourlyScores, locationName: selectedLocationName)
+            if selectedLocation == nil || selectedLocation?.id == SavedLocation.currentLocation.id {
+                // The widget gets the place's name once geocoding answers, below.
+                if result.isUsingCachedWeather == false {
+                    WidgetWeatherStore.write(result: result, hourlyScores: viewState.hourlyScores, locationName: displayedLocationName)
+                }
+            } else if result.isUsingCachedWeather == false {
+                WidgetWeatherStore.write(result: result, hourlyScores: viewState.hourlyScores, locationName: selectedLocationName)
+            }
 
             if result.isUsingCachedWeather, retryCachedResult {
                 scheduleLiveRetry()
@@ -164,19 +195,21 @@ final class HomeViewModel {
 
             if selectedLocation == nil || selectedLocation?.id == "current-location",
                let location = result.usedLocation {
-                resolveLocationName(for: location)
+                resolveLocationName(for: location, generation: generation, writeWidget: result.isUsingCachedWeather == false)
             }
 
             do {
                 _ = try await scheduleSmartNotificationsUseCase.execute(
                     recommendation: result.recommendation,
                     profile: profile,
-                    hourlyPoints: result.hourlyPoints
+                    hourlyPoints: result.hourlyPoints,
+                    timeZone: result.timeZone
                 )
             } catch {
                 AppLogger.notifications.error("Failed to schedule notifications: \(error.localizedDescription)")
             }
         } catch {
+            guard generation == loadGeneration else { return }
             if showsLoading {
                 failedOnLocation = (error as? AppError).map { $0 == .locationPermissionDenied || $0 == .locationUnavailable } ?? false
                 state = .failed(message(for: error))
@@ -220,9 +253,13 @@ final class HomeViewModel {
         return AppError.unknown.userMessage
     }
 
-    private func resolveLocationName(for location: LocationCoordinate) {
+    private func resolveLocationName(for location: LocationCoordinate, generation: Int, writeWidget: Bool) {
         let clLocation = CLLocation(latitude: location.latitude, longitude: location.longitude)
         Task {
+            @MainActor func stillCurrent() -> Bool {
+                generation == self.loadGeneration
+                    && (self.selectedLocation == nil || self.selectedLocation?.id == SavedLocation.currentLocation.id)
+            }
             do {
                 let placemark = try await CLGeocoder().reverseGeocodeLocation(clLocation).first
                 // Over open water the placemark's name is the sea itself; "My Location" reads better.
@@ -233,12 +270,15 @@ final class HomeViewModel {
                     landName ??
                     L10n.text("home_current_location")
 
+                // The user may have picked a city while this was in flight: don't rename it.
+                guard stillCurrent() else { return }
                 self.selectedLocationName = locationName
-                if case .loaded(let loaded) = self.state {
-                    WidgetHoursStore.write(loaded.hourlyScores, locationName: locationName)
+                if writeWidget, let result = self.cachedResult, case .loaded(let loaded) = self.state {
+                    WidgetWeatherStore.write(result: result, hourlyScores: loaded.hourlyScores, locationName: locationName)
                 }
             } catch {
                 AppLogger.app.error("Reverse geocoding failed: \(error.localizedDescription)")
+                guard stillCurrent() else { return }
                 self.selectedLocationName = L10n.text("home_current_location")
             }
         }

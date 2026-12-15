@@ -51,77 +51,73 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         let now = dateProvider.now
         let profile = try await preferencesRepository.loadProfile()
 
+        // The place comes first. Every forecast below, live or cached, is for this place only:
+        // showing another city's weather under this one's name is worse than showing an error.
+        let location: LocationCoordinate
+        do {
+            location = try await resolveLocation(target: targetLocation, profile: profile)
+        } catch {
+            throw normalized(error)
+        }
+
         if forceRefresh == false,
-           let cached = try await weatherCacheRepository.loadLatest(),
-           cached.location.isUsable,
-           cachePolicy.freshness(for: cached.fetchedAt, now: now) == .fresh {
-             return await makeResult(snapshot: cached, profile: profile, now: now, isCached: true, usedLocation: cached.location)
+           let cached = try? await weatherCacheRepository.load(for: location),
+           freshness(of: cached, now: now) == .fresh {
+            return await makeResult(snapshot: cached, profile: profile, now: now, isCached: true, usedLocation: location)
         }
 
         do {
-            let location: LocationCoordinate
-            if let targetLocation {
-                location = targetLocation
-            } else {
-
-                do {
-                    location = try await locationRepository.getCurrentLocation()
-                } catch {
-                    // Fall back to a city the user saved. The "My Location" entry has no coordinates
-                    // of its own (0,0), so it must never be used here: its forecast is the ocean.
-                    let saved = profile.savedLocations
-                        .filter { $0.id != SavedLocation.currentLocation.id }
-                        .map { (id: $0.id, coordinate: LocationCoordinate(latitude: $0.latitude, longitude: $0.longitude)) }
-                        .filter { $0.coordinate.isUsable }
-                    let fallback = saved.first { $0.id == profile.selectedLocationID } ?? saved.first
-                    guard let fallback else { throw error }
-                    location = fallback.coordinate
-                }
-            }
-            guard location.isUsable else { throw AppError.locationUnavailable }
-
             let snapshot = try await fetchLiveWeather(for: location)
-            try await weatherCacheRepository.save(snapshot)
-            let result = await makeResult(snapshot: snapshot, profile: profile, now: now, isCached: false, usedLocation: location)
-            cacheWidgetData(
-                snapshot: snapshot,
-                outdoorScore: result.recommendation.outdoorScore.rawValue,
-                locationName: L10n.text("home_current_location")
-            )
-            return result
+            do {
+                try await weatherCacheRepository.save(snapshot)
+            } catch {
+                // A forecast we could not store is still a good forecast to show.
+                AppLogger.persistence.error("Failed to cache forecast: \(error.localizedDescription, privacy: .public)")
+            }
+            return await makeResult(snapshot: snapshot, profile: profile, now: now, isCached: false, usedLocation: location)
         } catch {
-            guard let cached = try await usableCachedSnapshot(now: now) else {
+            guard let cached = try? await weatherCacheRepository.load(for: location),
+                  freshness(of: cached, now: now) != .expired else {
                 throw normalized(error)
             }
-
             return await makeResult(
                 snapshot: cached,
                 profile: profile,
                 now: now,
                 isCached: true,
-                usedLocation: cached.location,
+                usedLocation: location,
                 warningMessage: L10n.text("error_live_forecast")
             )
         }
     }
 
-    private func usableCachedSnapshot(now: Date) async throws -> WeatherSnapshot? {
-        guard let cached = try await weatherCacheRepository.loadLatest(), cached.location.isUsable else {
-            return nil
+    private func resolveLocation(target: LocationCoordinate?, profile: UserComfortProfile) async throws -> LocationCoordinate {
+        if let target {
+            guard target.isUsable else { throw AppError.locationUnavailable }
+            return target
         }
-
-        let tempRange: Double? = {
-            let temps = cached.hourly.map(\.temperatureCelsius)
-            guard let min = temps.min(), let max = temps.max() else { return nil }
-            return max - min
-        }()
-
-        switch cachePolicy.freshness(for: cached.fetchedAt, now: now, hourlyTempRange: tempRange) {
-        case .fresh, .staleUsable:
-            return cached
-        case .expired:
-            return nil
+        do {
+            let here = try await locationRepository.getCurrentLocation()
+            guard here.isUsable else { throw AppError.locationUnavailable }
+            return here
+        } catch {
+            // Fall back to a city the user saved. The "My Location" entry has no coordinates
+            // of its own (0,0), so it must never be used here: its forecast is the ocean.
+            let saved = profile.savedLocations
+                .filter { $0.id != SavedLocation.currentLocation.id }
+                .map { (id: $0.id, coordinate: LocationCoordinate(latitude: $0.latitude, longitude: $0.longitude)) }
+                .filter { $0.coordinate.isUsable }
+            guard let fallback = saved.first(where: { $0.id == profile.selectedLocationID }) ?? saved.first else {
+                throw error
+            }
+            return fallback.coordinate
         }
+    }
+
+    private func freshness(of snapshot: WeatherSnapshot, now: Date) -> WeatherCacheFreshness {
+        let temps = snapshot.hourly.map(\.temperatureCelsius)
+        let range = temps.min().flatMap { low in temps.max().map { $0 - low } }
+        return cachePolicy.freshness(for: snapshot.fetchedAt, now: now, hourlyTempRange: range)
     }
 
     private func fetchLiveWeather(for location: LocationCoordinate) async throws -> WeatherSnapshot {
@@ -132,7 +128,7 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
                 return try await weatherRepository.fetchWeather(for: location)
             } catch {
                 lastError = error
-                guard attempt < liveFetchAttempts else { break }
+                guard attempt < liveFetchAttempts, Self.isWorthRetrying(error) else { break }
 
                 let baseDelayMs = Double(1 << attempt) * 300.0
                 let jitterMs = Double.random(in: 0...150.0)
@@ -145,6 +141,11 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         throw lastError ?? AppError.weatherUnavailable
     }
 
+    private static func isWorthRetrying(_ error: any Error) -> Bool {
+        if let appError = error as? AppError, appError == .weatherKitPermissionMissing { return false }
+        return !(error is CancellationError)
+    }
+
     private func makeResult(
         snapshot: WeatherSnapshot,
         profile: UserComfortProfile,
@@ -153,16 +154,17 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         usedLocation: LocationCoordinate?,
         warningMessage: String? = nil
     ) async -> HomeRecommendationResult {
+        let calendar = snapshot.calendar
         let recommendation = weatherDecisionEngine.makeDailyRecommendation(
             snapshot: snapshot,
             profile: profile,
             now: now,
-            calendar: .current
+            calendar: calendar
         )
 
         let context = RecommendationContext(
-            timeOfDay: RecommendationContext.TimeOfDay(date: now),
-            dayOfWeek: RecommendationContext.DayOfWeek(date: now),
+            timeOfDay: RecommendationContext.TimeOfDay(date: now, calendar: calendar),
+            dayOfWeek: RecommendationContext.DayOfWeek(date: now, calendar: calendar),
             recentFeedback: store.recentFeedback(),
             lastShownTypes: store.lastShownTypes(),
             isOffline: isCached
@@ -172,7 +174,7 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
             from: snapshot,
             profile: profile,
             now: now,
-            calendar: .current
+            calendar: calendar
         )
 
         let rankedCandidates = ranker.rank(candidates, context: context)
@@ -192,82 +194,12 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
             warningMessage: warningMessage,
             weatherFetchedAt: snapshot.fetchedAt,
             attribution: snapshot.attribution,
-            rankedCandidates: rankedCandidates
+            rankedCandidates: rankedCandidates,
+            timeZone: snapshot.timeZone
         )
     }
 
     private func normalized(_ error: any Error) -> AppError {
         ErrorHandler.normalized(error)
-    }
-
-    private func cacheWidgetData(snapshot: WeatherSnapshot, outdoorScore: Int, locationName: String) {
-        let calendar = Calendar.current
-        let locale = L10n.locale
-        let dayFormatter: DateFormatter = {
-            let f = DateFormatter()
-            f.locale = locale
-            f.dateFormat = "EEE"
-            return f
-        }()
-
-        let description = presentationMapper.conditionText(for: snapshot.current.conditionCode)
-
-        let widgetData = WidgetCacheData(
-            locationName: locationName,
-            currentTemperature: snapshot.current.temperatureCelsius,
-            currentConditionSymbol: snapshot.current.symbolName ?? "cloud.sun.fill",
-            currentConditionDescription: description,
-            outdoorScore: outdoorScore,
-            dailyForecasts: snapshot.daily.map { day in
-                let dayName = dayFormatter.string(from: day.date)
-                return WidgetCacheDailyForecast(
-                    date: day.date,
-                    dayName: dayName,
-                    highTemp: day.highTemperatureCelsius,
-                    lowTemp: day.lowTemperatureCelsius,
-                    conditionSymbol: day.symbolName ?? "cloud.sun.fill",
-                    outdoorScore: presentationMapper.dailyScore(highCelsius: day.highTemperatureCelsius, lowCelsius: day.lowTemperatureCelsius, precipitationChance: day.precipitationChance),
-                    isToday: calendar.isDateInToday(day.date),
-                    precipitationChance: day.precipitationChance ?? 0
-                )
-            },
-            lastUpdated: snapshot.fetchedAt,
-            attributionName: snapshot.attribution?.serviceName ?? "Weather",
-            languageCode: L10n.currentLanguageCode
-        )
-
-        guard let defaults = UserDefaults(suiteName: "group.forewiz"),
-              let encoded = try? JSONEncoder().encode(widgetData) else { return }
-
-        let key = WidgetKeyManager.loadOrCreateKey()
-        do {
-            let encrypted = try WidgetDataCrypto.encrypt(encoded, key: key)
-            defaults.set(encrypted, forKey: "com.forewiz.widget.weatherData")
-        } catch {
-            AppLogger.app.error("Failed to encrypt widget data: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    private struct WidgetCacheData: Codable {
-        let locationName: String
-        let currentTemperature: Double
-        let currentConditionSymbol: String
-        let currentConditionDescription: String
-        let outdoorScore: Int
-        let dailyForecasts: [WidgetCacheDailyForecast]
-        let lastUpdated: Date
-        let attributionName: String
-        let languageCode: String
-    }
-
-    private struct WidgetCacheDailyForecast: Codable {
-        let date: Date
-        let dayName: String
-        let highTemp: Double
-        let lowTemp: Double
-        let conditionSymbol: String
-        let outdoorScore: Int
-        let isToday: Bool
-        let precipitationChance: Double
     }
 }

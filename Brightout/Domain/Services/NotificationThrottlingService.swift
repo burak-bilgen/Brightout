@@ -1,122 +1,131 @@
 import Foundation
 
+/// Keeps notifications from repeating, without losing ones that are already planned.
+///
+/// The app replans every time it loads a forecast, and scheduling first removes everything pending.
+/// The old throttle counted "scheduled at" times: the second load of the day removed tomorrow's
+/// morning notification and then refused to schedule it again, so it never arrived. Now a plan is
+/// remembered by its stable id and its fire date:
+/// - planning the same id again while it is still pending is always allowed, at its original time;
+/// - an id whose time has passed (it was delivered) is not sent again;
+/// - other plans of the same category respect a per-day limit and a minimum gap between fire times;
+/// - the same words are not sent twice on the same day.
 final class NotificationThrottlingService: @unchecked Sendable {
     private let defaults: UserDefaults
     private let lock = NSLock()
+    private let calendar: Calendar
 
-    private static let cooldowns: [NotificationCategory: TimeInterval] = [
-        .morningBriefing: 23 * 3600,
+    private static let minimumGap: [NotificationCategory: TimeInterval] = [
         .weatherAlert: 4 * 3600,
     ]
 
     private static let dailyLimits: [NotificationCategory: Int] = [
         .morningBriefing: 1,
-        .weatherAlert: 4,
+        .weatherAlert: 3,
     ]
 
-    private static let sentTimestampsKey = "notif_throttle_sent_timestamps"
-    private static let dailyCountKeyPrefix = "notif_throttle_daily_count_"
-    private static let contentHashKeyPrefix = "notif_throttle_content_"
+    private static let recordKey = "notif_throttle_records_v2"
+    /// Records older than this are dropped.
+    private static let retention: TimeInterval = 3 * 24 * 3600
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+    private struct Record: Codable, Equatable {
+        let category: String
+        let fireDate: Date
+        let contentHash: String
     }
 
+    init(defaults: UserDefaults = .standard, calendar: Calendar = .current) {
+        self.defaults = defaults
+        self.calendar = calendar
+        removeLegacyKeys()
+    }
+
+    /// The plans that may be scheduled. A plan already scheduled keeps its first fire date.
     func throttle(_ plans: [NotificationPlan], now: Date = Date()) -> [NotificationPlan] {
         lock.lock()
         defer { lock.unlock() }
 
-        let todayKey = dailyKey(for: now)
+        let records = loadRecords(now: now)
+        var accepted: [NotificationPlan] = []
 
-        return plans.filter { plan in
-            guard allowedByCooldown(plan) else { return false }
-            guard allowedByDailyLimit(plan, todayKey: todayKey) else { return false }
-            guard allowedByContentDeduplication(plan) else { return false }
-            return true
+        for plan in plans {
+            if let existing = records[plan.id] {
+                // Already planned. Still pending: keep it, at the time first promised.
+                // Already delivered: don't send it again.
+                if existing.fireDate > now {
+                    accepted.append(plan.firing(at: existing.fireDate))
+                }
+                continue
+            }
+
+            let others = records
+                .filter { $0.key != plan.id && $0.value.category == plan.category.rawValue }
+                .map(\.value)
+                + accepted.filter { $0.category == plan.category }.map { Record(category: $0.category.rawValue, fireDate: $0.fireDate, contentHash: Self.contentHash($0)) }
+
+            let sameDay = others.filter { calendar.isDate($0.fireDate, inSameDayAs: plan.fireDate) }
+            if let limit = Self.dailyLimits[plan.category], sameDay.count >= limit { continue }
+            if let gap = Self.minimumGap[plan.category],
+               others.contains(where: { abs($0.fireDate.timeIntervalSince(plan.fireDate)) < gap }) { continue }
+            let hash = Self.contentHash(plan)
+            if sameDay.contains(where: { $0.contentHash == hash }) { continue }
+
+            accepted.append(plan)
         }
+        return accepted
     }
 
+    /// Remembers what was scheduled. Plans already remembered keep their first fire date.
     func didSchedule(_ plans: [NotificationPlan], now: Date = Date()) {
         lock.lock()
         defer { lock.unlock() }
 
-        let todayKey = dailyKey(for: now)
-
-        for plan in plans {
-            recordCooldown(plan, now: now)
-            incrementDailyCount(plan, todayKey: todayKey)
-            recordContentHash(plan, now: now)
+        var records = loadRecords(now: now)
+        for plan in plans where records[plan.id] == nil {
+            records[plan.id] = Record(category: plan.category.rawValue, fireDate: plan.fireDate, contentHash: Self.contentHash(plan))
         }
+        save(records)
     }
 
     func reset() {
         lock.lock()
         defer { lock.unlock() }
+        defaults.removeObject(forKey: Self.recordKey)
+        removeLegacyKeys()
+    }
 
-        let dict = defaults.dictionaryRepresentation()
-        for key in dict.keys where key.hasPrefix("notif_throttle_") {
+    private func loadRecords(now: Date) -> [String: Record] {
+        guard let data = defaults.data(forKey: Self.recordKey),
+              let records = try? JSONDecoder().decode([String: Record].self, from: data) else { return [:] }
+        return records.filter { now.timeIntervalSince($0.value.fireDate) < Self.retention }
+    }
+
+    private func save(_ records: [String: Record]) {
+        guard let data = try? JSONEncoder().encode(records) else { return }
+        defaults.set(data, forKey: Self.recordKey)
+    }
+
+    /// The first version kept one key per day and per message and never removed them.
+    private func removeLegacyKeys() {
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix("notif_throttle_") && key != Self.recordKey {
             defaults.removeObject(forKey: key)
         }
     }
 
-    private func allowedByCooldown(_ plan: NotificationPlan) -> Bool {
-        let cooldown = Self.cooldowns[plan.category] ?? 0
-        guard cooldown > 0 else { return true }
-
-        guard let lastSent = lastSentDate(for: plan.category) else { return true }
-        return Date().timeIntervalSince(lastSent) >= cooldown
+    /// Stable across launches (FNV-1a). `String.hashValue` changes every launch.
+    static func contentHash(_ plan: NotificationPlan) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in "\(plan.category.rawValue)|\(plan.title)|\(plan.body)".utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100_0000_01b3
+        }
+        return String(hash, radix: 16)
     }
+}
 
-    private func lastSentDate(for category: NotificationCategory) -> Date? {
-        let timestamps = defaults.dictionary(forKey: Self.sentTimestampsKey) as? [String: TimeInterval] ?? [:]
-        return timestamps[category.rawValue].map { Date(timeIntervalSince1970: $0) }
-    }
-
-    private func recordCooldown(_ plan: NotificationPlan, now: Date) {
-        var timestamps = defaults.dictionary(forKey: Self.sentTimestampsKey) as? [String: TimeInterval] ?? [:]
-        timestamps[plan.category.rawValue] = now.timeIntervalSince1970
-        defaults.set(timestamps, forKey: Self.sentTimestampsKey)
-    }
-
-    private func allowedByDailyLimit(_ plan: NotificationPlan, todayKey: String) -> Bool {
-        let limit = Self.dailyLimits[plan.category] ?? Int.max
-        guard limit < Int.max else { return true }
-        let count = dailyCount(for: plan.category, todayKey: todayKey)
-        return count < limit
-    }
-
-    private func dailyCount(for category: NotificationCategory, todayKey: String) -> Int {
-        let key = "\(Self.dailyCountKeyPrefix)\(category.rawValue)_\(todayKey)"
-        return defaults.integer(forKey: key)
-    }
-
-    private func incrementDailyCount(_ plan: NotificationPlan, todayKey: String) {
-        let key = "\(Self.dailyCountKeyPrefix)\(plan.category.rawValue)_\(todayKey)"
-        let current = defaults.integer(forKey: key)
-        defaults.set(current + 1, forKey: key)
-    }
-
-    private func allowedByContentDeduplication(_ plan: NotificationPlan) -> Bool {
-        let hash = contentHash(plan)
-        let todayKey = dailyKey(for: Date())
-        let key = "\(Self.contentHashKeyPrefix)\(hash)_\(todayKey)"
-        return !defaults.bool(forKey: key)
-    }
-
-    private func recordContentHash(_ plan: NotificationPlan, now: Date) {
-        let hash = contentHash(plan)
-        let todayKey = dailyKey(for: now)
-        let key = "\(Self.contentHashKeyPrefix)\(hash)_\(todayKey)"
-        defaults.set(true, forKey: key)
-    }
-
-    private func contentHash(_ plan: NotificationPlan) -> String {
-        let raw = "\(plan.category.rawValue)|\(plan.title)|\(plan.body)"
-        return String(raw.hashValue)
-    }
-
-    private func dailyKey(for date: Date) -> String {
-        let comps = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        return "\(comps.year ?? 0)-\(comps.month ?? 0)-\(comps.day ?? 0)"
+extension NotificationPlan {
+    func firing(at date: Date) -> NotificationPlan {
+        NotificationPlan(id: id, category: category, fireDate: date, title: title, body: body, priority: priority, reason: reason)
     }
 }

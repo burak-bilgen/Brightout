@@ -102,12 +102,22 @@ final class BackgroundRefreshManager {
         do {
             let container = try await ContainerProvider.shared.container
 
-            let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: true)
+            // The place selected on the home screen, not wherever the phone happens to be: the widget
+            // and the notifications must stay about the same city as the app.
+            let loaded = try await SelectedPlaceForecast.load(container: container, forceRefresh: true)
+            let result = loaded.result
+
+            if result.isUsingCachedWeather == false {
+                let hours = container.homeViewStateFactory.makeViewState(from: result, profile: loaded.profile).hourlyScores
+                let name = loaded.placeName ?? WidgetWeatherStore.lastLocationName() ?? L10n.text("home_current_location")
+                WidgetWeatherStore.write(result: result, hourlyScores: hours, locationName: name)
+            }
 
             _ = try await container.scheduleSmartNotificationsUseCase.execute(
                 recommendation: result.recommendation,
-                profile: try await container.preferencesRepository.loadProfile(),
-                hourlyPoints: result.hourlyPoints
+                profile: loaded.profile,
+                hourlyPoints: result.hourlyPoints,
+                timeZone: result.timeZone
             )
 
             WidgetCenter.shared.reloadAllTimelines()
@@ -131,7 +141,7 @@ final class BackgroundRefreshManager {
 
             if snapshot == nil {
                 logger.info("No cached weather data, performing refresh")
-                _ = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: true)
+                _ = try await SelectedPlaceForecast.load(container: container, forceRefresh: true)
             }
 
             cleanupOldCacheData()

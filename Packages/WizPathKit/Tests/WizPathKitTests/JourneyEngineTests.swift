@@ -195,4 +195,15 @@ struct AdviceTests {
         #expect(calendar.component(.hour, from: times[1]) == 10)
         #expect(calendar.component(.minute, from: times[2]) == 30)
     }
+
+    @Test(arguments: [0, 30, 59])
+    func departureSlotsAreExactWhenNowHasSeconds(seconds: Int) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 10, minute: 17, second: seconds))!
+        let times = JourneyAssessor.departureTimes(from: now, calendar: calendar)
+        let slot = calendar.dateComponents([.hour, .minute, .second], from: times[1])
+        #expect(slot.hour == 10 && slot.minute == 30 && slot.second == 0)
+        #expect(times[2].timeIntervalSince(times[1]) == 1800)
+    }
 }

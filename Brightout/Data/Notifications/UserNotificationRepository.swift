@@ -44,7 +44,8 @@ final class UserNotificationRepository: NotificationRepository {
             content.categoryIdentifier = plan.category.rawValue
 
             if plan.priority >= 70 {
-                content.interruptionLevel = .timeSensitive
+                // Not .timeSensitive: that needs an entitlement the app does not have, and iOS ignores it without one.
+                content.interruptionLevel = .active
             } else {
                 content.interruptionLevel = .passive
             }

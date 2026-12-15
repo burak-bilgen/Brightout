@@ -7,7 +7,8 @@ struct DefaultNotificationPlanningEngine: NotificationPlanningEngine {
         recommendation: DailyRecommendation,
         profile: UserComfortProfile,
         now: Date,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        forecastAt: ((Date) -> DailyRecommendation?)? = nil
     ) async -> [NotificationPlan] {
         let enabledCategories = Set(
             profile.notificationPreferences
@@ -23,7 +24,8 @@ struct DefaultNotificationPlanningEngine: NotificationPlanningEngine {
             profile: profile,
             now: now,
             calendar: calendar,
-            commuteService: commuteService
+            commuteService: commuteService,
+            forecastAt: forecastAt
            ) {
             candidates.append(morningPlan)
         }
@@ -53,9 +55,13 @@ struct DefaultNotificationPlanningEngine: NotificationPlanningEngine {
             return p0.priority > p1.priority
         }
 
-        let highPriority = sorted.filter { $0.priority >= 90 }
-        let regular = sorted.filter { $0.priority < 90 }
-
-        return highPriority + Array(regular.prefix(max(0, 2 - highPriority.count)))
+        // The morning notification is never pushed out by today's alerts (it used to be, as soon as
+        // two high risks were found). The user's "notifications per day" counts today's: a morning
+        // notification for tomorrow takes nothing from today, and one alert always gets through.
+        let morning = sorted.filter { $0.category == .morningBriefing }
+        let others = sorted.filter { $0.category != .morningBriefing }
+        let morningToday = morning.filter { calendar.isDate($0.fireDate, inSameDayAs: now) }.count
+        let alertBudget = max(1, profile.maximumDailyNotifications - morningToday)
+        return morning + Array(others.prefix(alertBudget))
     }
 }

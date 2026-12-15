@@ -77,7 +77,10 @@ struct HomeView: View {
                     savedLocations: $savedLocations,
                     selectedLocationID: $selectedLocationID,
                     onSelect: { location in Task { await viewModel.changeLocation(to: location) } },
-                    onLocationsChanged: { locations in onLocationsChanged(locations, selectedLocationID) }
+                    onLocationsChanged: { locations in
+                        onLocationsChanged(locations, selectedLocationID)
+                        Task { await viewModel.savedLocationsDidChange(locations) }
+                    }
                 )
                 .darkSurface()
             }
@@ -182,6 +185,8 @@ struct HomeView: View {
                 onEditLocations: { showSettings = true },
                 onFeedback: { feedback in Task { await viewModel.recordFeedback(feedback) } }
             )
+            // Clock times on the page are the place's, not the phone's: 09:00 in Yakutsk is Yakutsk's morning.
+            .environment(\.timeZone, state.timeZone)
             .transition(.opacity)
         }
     }

@@ -204,9 +204,10 @@ public enum JourneyAssessor {
     public static func departureTimes(from now: Date, count: Int = 13, calendar: Calendar = .current) -> [Date] {
         let minute = calendar.component(.minute, from: now)
         let toNextSlot = minute < 30 ? 30 - minute : 60 - minute
-        let firstSlot = calendar.date(byAdding: .minute, value: toNextSlot, to: now).flatMap {
-            calendar.date(bySetting: .second, value: 0, of: $0)
-        } ?? now.addingTimeInterval(1800)
+        // From the start of this minute. `date(bySetting: .second, value: 0)` looks forward for the
+        // next zero second, so 10:17:30 gave a first slot of 10:31, not 10:30.
+        let thisMinute = calendar.dateInterval(of: .minute, for: now)?.start ?? now
+        let firstSlot = calendar.date(byAdding: .minute, value: toNextSlot, to: thisMinute) ?? now.addingTimeInterval(1800)
         return [now] + (0..<(count - 1)).map { firstSlot.addingTimeInterval(Double($0) * 1800) }
     }
 

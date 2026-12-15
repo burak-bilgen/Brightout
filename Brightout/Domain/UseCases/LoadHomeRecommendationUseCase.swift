@@ -14,6 +14,17 @@ struct HomeRecommendationResult: Equatable {
     let weatherFetchedAt: Date
     let attribution: WeatherAttributionInfo?
     let rankedCandidates: [RecommendationCandidate]
+    /// The forecast place's time zone. Hours and "today" on the page are read in it.
+    var timeZone: TimeZone = .current
+
+    /// A Gregorian calendar in the forecast place's time zone.
+    var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Calendar.current.locale
+        calendar.firstWeekday = Calendar.current.firstWeekday
+        calendar.timeZone = timeZone
+        return calendar
+    }
 
     static func == (lhs: HomeRecommendationResult, rhs: HomeRecommendationResult) -> Bool {
         lhs.recommendation == rhs.recommendation &&

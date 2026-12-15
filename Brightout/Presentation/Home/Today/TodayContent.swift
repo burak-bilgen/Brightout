@@ -23,6 +23,7 @@ struct TodayContent: View {
     let onFeedback: (UserWeatherFeedback) -> Void
 
     @Environment(\.sky) private var sky
+    @Environment(\.timeZone) private var timeZone
     @State private var selectedHour: Int?
 
     private var verdict: DayVerdict {
@@ -89,7 +90,7 @@ struct TodayContent: View {
                 }
                 .pulseReveal(6, active: contentReady)
 
-                section(number(.week), L10n.text("section_week"), trailing: Self.dateFormatter.string(from: .now)) {
+                section(number(.week), L10n.text("section_week"), trailing: Self.dateFormatter(timeZone).string(from: .now)) {
                     WeekBlock(days: state.dailyForecasts)
                 }
                 .pulseReveal(7, active: contentReady)
@@ -164,9 +165,10 @@ struct TodayContent: View {
         .accessibilityLabel(label)
     }
 
-    private static var dateFormatter: DateFormatter {
+    private static func dateFormatter(_ timeZone: TimeZone) -> DateFormatter {
         let f = DateFormatter()
         f.locale = L10n.locale
+        f.timeZone = timeZone
         f.setLocalizedDateFormatFromTemplate("d MMMM")
         return f
     }
@@ -232,6 +234,7 @@ private struct VerdictBlock: View {
     var place: String? = nil
 
     @Environment(\.sky) private var sky
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Above the big temperature: the place it is for, or the hour being scrubbed.
@@ -263,9 +266,10 @@ private struct VerdictBlock: View {
     /// What the card is, not a third copy of the verdict.
     private var signalLabel: String { L10n.text("verdict_label") }
 
-    private static var timeFormatter: DateFormatter {
+    private var timeFormatter: DateFormatter {
         let f = DateFormatter()
         f.locale = L10n.locale
+        f.timeZone = timeZone
         f.dateFormat = "HH:mm"
         return f
     }
@@ -306,10 +310,10 @@ private struct VerdictBlock: View {
                 .foregroundStyle(poster)
             }
 
-            StaggeredText(text: verdict.headline(formatter: Self.timeFormatter), font: PulseType.display(38), color: poster, tracking: -1, delay: 0.35)
+            StaggeredText(text: verdict.headline(formatter: timeFormatter), font: PulseType.display(38), color: poster, tracking: -1, delay: 0.35)
                 .padding(.top, 26)
 
-            Text(verdict.detail(formatter: Self.timeFormatter))
+            Text(verdict.detail(formatter: timeFormatter))
                 .font(PulseFonts.text(17, weight: 520))
                 .foregroundStyle(poster.opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)

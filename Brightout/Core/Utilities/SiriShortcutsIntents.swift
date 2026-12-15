@@ -4,6 +4,33 @@ import OSLog
 import SwiftUI
 import WidgetKit
 
+/// Siri's words, kept apart from the intents so they can be tested.
+enum SiriText {
+    /// Rounded, in the user's units, with the unit. It used to cut 7.9°C down to "7" and say no unit.
+    static func temperature(current: CurrentWeatherPoint, unitSystem: UnitSystem, mapper: WeatherPresentationMapper = WeatherPresentationMapper()) -> String {
+        L10n.formatted(
+            "siri_response_temp_template",
+            mapper.temperatureText(current.temperatureCelsius, unitSystem: unitSystem),
+            mapper.temperatureText(current.apparentTemperatureCelsius, unitSystem: unitSystem)
+        )
+    }
+
+    /// Out of 100, as the words say ("Score 85 out of 100"; it used to read "8.5 out of 100"),
+    /// and passed as text: the template's %@ crashed when it was given a Double.
+    static func score(_ score: WeatherScore) -> String {
+        String(score.rawValue)
+    }
+
+    /// Clock times where the forecast is for.
+    static func timeFormatter(timeZone: TimeZone) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.timeZone = timeZone
+        formatter.timeStyle = .short
+        return formatter
+    }
+}
+
 @available(iOS 16.0, *)
 struct GetWeatherRecommendationIntent: AppIntent {
     static var title: LocalizedStringResource { "Get Weather Recommendation" }
@@ -18,7 +45,7 @@ struct GetWeatherRecommendationIntent: AppIntent {
         let container = try await ContainerProvider.shared.container
 
         do {
-            let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: false)
+            let result = try await SelectedPlaceForecast.load(container: container, forceRefresh: false).result
             let recommendation = result.recommendation
 
             let decisionText: String
@@ -36,7 +63,7 @@ struct GetWeatherRecommendationIntent: AppIntent {
             let outfitItems = recommendation.outfit.items.joined(separator: ", ")
             let accessories = recommendation.outfit.accessories.isEmpty ? "" : "\(L10n.text("siri_response_outfit_accessories_prefix")) \(recommendation.outfit.accessories.joined(separator: ", "))"
 
-            let response = "\(decisionText) \(L10n.formatted("siri_response_score_template", recommendation.outdoorScore.displayValue)). " +
+            let response = "\(decisionText) \(L10n.formatted("siri_response_score_template", SiriText.score(recommendation.outdoorScore))). " +
                           "\(L10n.text("siri_response_outfit_prefix")) \(outfitItems). \(accessories)"
 
             return .result(value: response, dialog: IntentDialog(stringLiteral: response))
@@ -61,13 +88,10 @@ struct GetCurrentTemperatureIntent: AppIntent {
         let container = try await ContainerProvider.shared.container
 
         do {
-            let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: false)
+            let result = try await SelectedPlaceForecast.load(container: container, forceRefresh: false).result
             let current = result.currentWeather
 
-            let temp = Int(current.temperatureCelsius)
-            let feelsLike = Int(current.apparentTemperatureCelsius)
-
-            let response = L10n.formatted("siri_response_temp_template", String(temp), String(feelsLike))
+            let response = SiriText.temperature(current: current, unitSystem: .current)
 
             return .result(value: response, dialog: IntentDialog(stringLiteral: response))
         } catch {
@@ -91,7 +115,7 @@ struct GetOutfitRecommendationIntent: AppIntent {
         let container = try await ContainerProvider.shared.container
 
         do {
-            let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: false)
+            let result = try await SelectedPlaceForecast.load(container: container, forceRefresh: false).result
             let outfit = result.recommendation.outfit
 
             let items = outfit.items.joined(separator: ", ")
@@ -125,7 +149,7 @@ struct GetBestActivityWindowIntent: AppIntent {
         let container = try await ContainerProvider.shared.container
 
         do {
-            let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: false)
+            let result = try await SelectedPlaceForecast.load(container: container, forceRefresh: false).result
             let windows = result.recommendation.bestActivityWindows
 
             guard !windows.isEmpty else {
@@ -136,24 +160,22 @@ struct GetBestActivityWindowIntent: AppIntent {
             let targetActivity: ActivityType = .goingOutside
 
             if let window = windows.first(where: { $0.activityType == targetActivity }) {
-                let formatter = DateFormatter()
-                formatter.timeStyle = .short
+                let formatter = SiriText.timeFormatter(timeZone: result.timeZone)
 
                 let startTime = formatter.string(from: window.bestWindow.start)
                 let endTime = formatter.string(from: window.bestWindow.end)
 
-                let response = L10n.formatted("siri_best_time_for_activity", targetActivity.localizedTitle, startTime, endTime, String(window.score.displayValue))
+                let response = L10n.formatted("siri_best_time_for_activity", targetActivity.localizedTitle, startTime, endTime, SiriText.score(window.score))
 
                 return .result(value: response, dialog: IntentDialog(stringLiteral: response))
             } else {
                 let firstWindow = windows[0]
-                let formatter = DateFormatter()
-                formatter.timeStyle = .short
+                let formatter = SiriText.timeFormatter(timeZone: result.timeZone)
 
                 let startTime = formatter.string(from: firstWindow.bestWindow.start)
                 let endTime = formatter.string(from: firstWindow.bestWindow.end)
 
-                let response = L10n.formatted("siri_best_time_for_activity", firstWindow.activityType.localizedTitle, startTime, endTime, String(firstWindow.score.displayValue))
+                let response = L10n.formatted("siri_best_time_for_activity", firstWindow.activityType.localizedTitle, startTime, endTime, SiriText.score(firstWindow.score))
 
                 return .result(value: response, dialog: IntentDialog(stringLiteral: response))
             }
@@ -178,7 +200,7 @@ struct CheckWeatherRisksIntent: AppIntent {
         let container = try await ContainerProvider.shared.container
 
         do {
-            let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: false)
+            let result = try await SelectedPlaceForecast.load(container: container, forceRefresh: false).result
             let risks = result.recommendation.risks
 
             if risks.isEmpty {
@@ -213,7 +235,7 @@ struct RefreshWeatherDataIntent: AppIntent {
         let container = try await ContainerProvider.shared.container
 
         do {
-            _ = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: true)
+            _ = try await SelectedPlaceForecast.load(container: container, forceRefresh: true)
 
             let response = L10n.text("siri_response_refreshed")
             return .result(value: response, dialog: IntentDialog(stringLiteral: response))

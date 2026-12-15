@@ -32,6 +32,14 @@ final class JourneyViewModel {
     /// Index into the route's departure options; 0 is "leave now".
     var selectedDeparture = 0
     private(set) var activeActivityID: String?
+    /// Later departures are a Plus feature. Without it the advice must not pick a later slot that
+    /// the user can't see or change: the picker showed "now" while the poster showed 11:30.
+    var allowsLaterDepartures = false {
+        didSet { if allowsLaterDepartures == false { selectedDeparture = 0 } }
+    }
+    /// Only the newest plan may land: switching car → walk while the car plan was loading
+    /// used to show the car routes under "walk".
+    private var planGeneration = 0
     /// Where the trip starts: the same location the forecast uses, not whatever the map guesses.
     private(set) var origin: LocationCoordinate?
 
@@ -52,6 +60,7 @@ final class JourneyViewModel {
         self.quickPlaces = quickPlaces
         self.currentLocation = currentLocation
         activeActivityID = Activity<JourneyActivityAttributes>.activities.first?.id
+        Task { await refreshTrip() }
     }
 
     var selectedRoute: PlannedRoute? {
@@ -102,6 +111,7 @@ final class JourneyViewModel {
     }
 
     func reset() {
+        planGeneration += 1
         destination = nil
         plan = nil
         query = ""
@@ -115,13 +125,18 @@ final class JourneyViewModel {
     }
 
     private func go(to destination: Destination) async {
+        planGeneration += 1
+        let generation = planGeneration
+        let mode = self.mode
         self.destination = destination
+        plan = nil
         phase = .planning
         selectedDeparture = 0
         selectedRouteID = nil
         do {
             let here = try await currentLocation()
             guard here.isUsable else { throw LocationError.unusable }
+            guard generation == planGeneration else { return }
             origin = here
             search.focus(on: here)
             let plan = try await planner.plan(
@@ -129,18 +144,22 @@ final class JourneyViewModel {
                 to: destination.coordinate,
                 mode: mode
             )
+            guard generation == planGeneration else { return }
             self.plan = plan
             selectedRouteID = plan.routes.first?.id
-            if case .leaveAt(let date, _) = plan.routes.first?.advice,
+            if allowsLaterDepartures,
+               case .leaveAt(let date, _) = plan.routes.first?.advice,
                let index = plan.routes.first?.options.firstIndex(where: { $0.departure == date }) {
                 selectedDeparture = index
             }
             phase = .planned
             HapticEngine.shared.success()
         } catch let error as JourneyError {
+            guard generation == planGeneration else { return }
             phase = .failed(L10n.text(error == .tooFar ? "journey_error_too_far" : (error == .timedOut ? "journey_error_timeout" : "journey_error_route")))
             HapticEngine.shared.error()
         } catch {
+            guard generation == planGeneration else { return }
             phase = .failed(L10n.text("journey_error_location"))
             HapticEngine.shared.error()
         }
@@ -151,34 +170,73 @@ final class JourneyViewModel {
     var canStartTrip: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
     func toggleTrip() async {
-        if let id = activeActivityID {
-            for activity in Activity<JourneyActivityAttributes>.activities where activity.id == id {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-            activeActivityID = nil
+        if activeActivityID != nil {
+            await endAllTrips()
             return
         }
         guard let route = selectedRoute, let destination else { return }
-        let now = route.assessment(departingAt: .now)
-        let advice = route.advice
-        let state = JourneyActivityAttributes.ContentState(
-            signal: JourneyText.signal(for: advice, score: now.score),
-            headline: now.hazards.first.map { L10n.formatted("journey_live_watch", JourneyText.hazardTitle($0.kind).lowercased(with: L10n.locale)) } ?? L10n.text("journey_live_clear"),
-            detail: now.firstHazardOutlook.map { L10n.formatted("journey_live_from", JourneyText.time($0.arrival)) },
-            symbolName: now.outlooks.first?.hour?.symbolName ?? "cloud.sun.fill",
-            arrival: now.arrival,
-            score: now.score ?? 0
-        )
+        // The trip the user picked: a later departure if one is selected, not always "now".
+        let departure = max(assessment?.departure ?? .now, .now)
+        let trip = route.assessment(departingAt: departure)
+        // One trip at a time: an older one left running would keep showing a stale journey.
+        await endAllTrips()
         do {
             let activity = try Activity.request(
                 attributes: JourneyActivityAttributes(destinationName: destination.name, modeRaw: mode.rawValue, languageCode: L10n.currentLanguageCode),
-                content: ActivityContent(state: state, staleDate: now.arrival.addingTimeInterval(15 * 60))
+                content: Self.content(for: trip, advice: route.advice)
             )
             activeActivityID = activity.id
             HapticEngine.shared.success()
         } catch {
             HapticEngine.shared.error()
         }
+    }
+
+    /// Ends a trip whose arrival has passed and moves a running one on to the current forecast.
+    /// The Live Activity used to stay on the lock screen for hours, never updated and never ended.
+    func refreshTrip(now: Date = .now) async {
+        for activity in Activity<JourneyActivityAttributes>.activities {
+            let state = activity.content.state
+            if now > state.arrival.addingTimeInterval(15 * 60) {
+                await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .immediate)
+                if activity.id == activeActivityID { activeActivityID = nil }
+                continue
+            }
+            if activity.id == activeActivityID, let route = selectedRoute {
+                let trip = route.assessment(departingAt: max(now, state.arrival.addingTimeInterval(-route.route.expectedTravelTime)))
+                await activity.update(Self.content(for: trip, advice: route.advice))
+            }
+        }
+        if activeActivityID == nil {
+            activeActivityID = Activity<JourneyActivityAttributes>.activities.first?.id
+        }
+    }
+
+    /// Ends trips that have arrived, even when the journey screen isn't open.
+    static func endFinishedTrips(now: Date = .now) async {
+        for activity in Activity<JourneyActivityAttributes>.activities
+        where now > activity.content.state.arrival.addingTimeInterval(15 * 60) {
+            await activity.end(ActivityContent(state: activity.content.state, staleDate: nil), dismissalPolicy: .immediate)
+        }
+    }
+
+    private func endAllTrips() async {
+        for activity in Activity<JourneyActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        activeActivityID = nil
+    }
+
+    private static func content(for trip: JourneyAssessment, advice: JourneyAdvice) -> ActivityContent<JourneyActivityAttributes.ContentState> {
+        let state = JourneyActivityAttributes.ContentState(
+            signal: JourneyText.signal(for: advice, score: trip.score),
+            headline: trip.hazards.first.map { L10n.formatted("journey_live_watch", JourneyText.hazardTitle($0.kind).lowercased(with: L10n.locale)) } ?? L10n.text("journey_live_clear"),
+            detail: trip.firstHazardOutlook.map { L10n.formatted("journey_live_from", JourneyText.time($0.arrival)) },
+            symbolName: trip.outlooks.first?.hour?.symbolName ?? "cloud.sun.fill",
+            arrival: trip.arrival,
+            score: trip.score ?? 0
+        )
+        return ActivityContent(state: state, staleDate: trip.arrival.addingTimeInterval(15 * 60))
     }
 }
 
