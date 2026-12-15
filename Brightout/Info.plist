@@ -27,7 +27,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.forewiz.app</string>
+			<string>com.brightout.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>forewiz</string>

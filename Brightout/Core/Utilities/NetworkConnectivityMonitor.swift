@@ -6,7 +6,7 @@ final class NetworkConnectivityMonitor {
     static let shared = NetworkConnectivityMonitor()
     private let logger = AppLogger.network
     private let monitor = NWPathMonitor()
-    private let queue = DispatchQueue(label: "com.forewiz.network-monitor", qos: .utility)
+    private let queue = DispatchQueue(label: "com.brightout.network-monitor", qos: .utility)
     private var isMonitoring = false
     private var lastKnownStatus: NetworkStatus = .unknown
 

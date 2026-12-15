@@ -13,6 +13,6 @@ enum AppKeys {
     static let appGroupSuiteName = "group.forewiz"
 
     enum NotificationName {
-        static let appLanguageDidChange = Foundation.Notification.Name("com.forewiz.languageDidChange")
+        static let appLanguageDidChange = Foundation.Notification.Name("com.brightout.languageDidChange")
     }
 }
