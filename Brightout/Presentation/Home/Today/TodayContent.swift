@@ -27,7 +27,7 @@ struct TodayContent: View {
     @State private var selectedHour: Int?
 
     private var verdict: DayVerdict {
-        DayVerdict.make(hours: state.hourlyScores, now: .now, hasSevereAlert: state.assistant.criticalAlert != nil)
+        DayVerdict.make(hours: state.hourlyScores, now: .now, hasSevereAlert: state.assistant.criticalAlert != nil, currentTemperatureText: state.currentWeather.temperatureText)
     }
 
     var body: some View {

@@ -191,7 +191,8 @@ final class UserPreferencesModel {
     private func decoded<T: Decodable>(_ type: T.Type, from data: Data?) -> T? {
         guard let data, !data.isEmpty else { return nil }
         do {
-            return try JSONDecoder().decode(type, from: data)
+            // An unset value (no home or work yet) is stored as `null`: nothing to report.
+            return try JSONDecoder().decode(T?.self, from: data)
         } catch {
             AppLogger.persistence.error("Failed to decode \(String(describing: type)): \(error.localizedDescription, privacy: .public) — data size: \(data.count) bytes, returning nil")
             return nil

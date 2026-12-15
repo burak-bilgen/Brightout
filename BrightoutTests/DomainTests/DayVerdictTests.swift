@@ -37,4 +37,11 @@ struct DayVerdictTests {
         let alert = DayVerdict.make(hours: [hour(0, score: 90)], now: now, hasSevereAlert: true)
         #expect(alert.reason == .alert)
     }
+
+    @Test("The reason quotes the temperature shown as 'now', not the hour's forecast")
+    func reasonQuotesCurrentTemperature() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000 + 1800)
+        let verdict = DayVerdict.make(hours: [hour(0, score: 20, temp: -28), hour(1, score: 20, temp: -28)], now: now, hasSevereAlert: false, currentTemperatureText: "-26°")
+        #expect(verdict.reason == .cold("-26°"))
+    }
 }
