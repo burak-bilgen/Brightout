@@ -1,21 +1,32 @@
 import CoreLocation
 import Foundation
 
+/// The part of `CLLocationManager` the repository uses, so tests can stand in for it.
+protocol LocationManaging: AnyObject {
+    var authorizationStatus: CLAuthorizationStatus { get }
+    var delegate: (any CLLocationManagerDelegate)? { get set }
+    var desiredAccuracy: CLLocationAccuracy { get set }
+    func requestWhenInUseAuthorization()
+    func requestLocation()
+}
+
+extension CLLocationManager: LocationManaging {}
+
 /// Core Location behind async calls. Main-actor isolated, like `CLLocationManager` wants.
 ///
 /// Several callers can ask at once (the home page, the journey screen, an app refresh): they all wait
 /// for the same answer. Before, a second request resumed the first one with an error.
 @MainActor
 final class CoreLocationRepository: NSObject, LocationRepository {
-    private let manager: CLLocationManager
+    private let manager: any LocationManaging
     private var authorizationWaiters: [CheckedContinuation<LocationAuthorizationStatus, Never>] = []
     private var locationWaiters: [CheckedContinuation<LocationCoordinate, any Error>] = []
     /// Gives up on a fix that never comes, so the page can fall back instead of spinning forever.
     private var timeoutTask: Task<Void, Never>?
     private let timeout: Duration
 
-    init(timeout: Duration = .seconds(15)) {
-        self.manager = CLLocationManager()
+    init(manager: any LocationManaging = CLLocationManager(), timeout: Duration = .seconds(15)) {
+        self.manager = manager
         self.timeout = timeout
         super.init()
         manager.delegate = self
@@ -117,8 +128,7 @@ extension CoreLocationRepository: CLLocationManagerDelegate {
         // kCLErrorLocationUnknown is temporary: Core Location keeps trying, so keep waiting for it.
         let unknown = (error as? CLError)?.code == .locationUnknown
         guard !unknown else { return }
-        Task { @MainActor in
-            self.finishLocation(with: .failure(denied ? AppError.locationPermissionDenied : AppError.locationUnavailable))
-        }
+        let failure = denied ? AppError.locationPermissionDenied : AppError.locationUnavailable
+        Task { @MainActor in self.finishLocation(with: .failure(failure)) }
     }
 }

@@ -17,7 +17,10 @@ enum SelectedPlaceForecast {
         let profile = try await container.preferencesRepository.loadProfile()
         let place = selectedPlace(in: profile)
         let target = place.map { LocationCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
-        let result = try await container.loadHomeRecommendationUseCase.execute(forceRefresh: forceRefresh, targetLocation: target)
+        let result = try await container.loadHomeRecommendationUseCase.execute(
+            forceRefresh: forceRefresh,
+            targetLocation: target
+        )
         return Loaded(result: result, profile: profile, placeName: place?.name)
     }
 

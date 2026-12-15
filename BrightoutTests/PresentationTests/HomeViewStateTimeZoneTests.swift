@@ -1,6 +1,6 @@
+@testable import Brightout
 import Foundation
 import Testing
-@testable import Brightout
 
 /// With Yakutsk selected on a phone in Istanbul, every clock on the page is Yakutsk's.
 @MainActor
@@ -10,11 +10,28 @@ struct HomeViewStateTimeZoneTests {
         let yakutskZone = try #require(TimeZone(identifier: "Asia/Yakutsk"))
         var yakutsk = Calendar(identifier: .gregorian)
         yakutsk.timeZone = yakutskZone
-        let now = try #require(yakutsk.date(from: DateComponents(timeZone: yakutskZone, year: 2026, month: 5, day: 10, hour: 9, minute: 20)))
-        let snapshot = WeatherTestFixtures.snapshot(now: now, temperature: { _ in 15 }, apparentTemperature: { _ in 15 }, calendar: yakutsk)
+        let now = try #require(yakutsk.date(from: DateComponents(
+            timeZone: yakutskZone,
+            year: 2026,
+            month: 5,
+            day: 10,
+            hour: 9,
+            minute: 20
+        )))
+        let snapshot = WeatherTestFixtures.snapshot(
+            now: now,
+            temperature: { _ in 15 },
+            apparentTemperature: { _ in 15 },
+            calendar: yakutsk
+        )
         let place = LocationCoordinate(latitude: 62.03, longitude: 129.73)
         let result = HomeRecommendationResult(
-            recommendation: DefaultWeatherDecisionEngine().makeDailyRecommendation(snapshot: snapshot, profile: WeatherTestFixtures.profile(), now: now, calendar: yakutsk),
+            recommendation: DefaultWeatherDecisionEngine().makeDailyRecommendation(
+                snapshot: snapshot,
+                profile: WeatherTestFixtures.profile(),
+                now: now,
+                calendar: yakutsk
+            ),
             currentWeather: snapshot.current,
             minutePoints: [],
             hourlyPoints: snapshot.hourly,

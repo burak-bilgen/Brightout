@@ -18,6 +18,11 @@ extension ScheduleSmartNotificationsUseCase {
         profile: UserComfortProfile,
         hourlyPoints: [HourlyWeatherPoint]
     ) async throws -> [NotificationPlan] {
-        try await execute(recommendation: recommendation, profile: profile, hourlyPoints: hourlyPoints, timeZone: .current)
+        try await execute(
+            recommendation: recommendation,
+            profile: profile,
+            hourlyPoints: hourlyPoints,
+            timeZone: .current
+        )
     }
 }

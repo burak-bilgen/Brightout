@@ -28,7 +28,12 @@ struct DayVerdict: Equatable {
 
     /// - Parameter currentTemperatureText: the temperature shown as "now" on the page. The reason line
     ///   quotes it, so it can't say "-18°" under a big "-15°" (the hour's forecast vs. the current reading).
-    static func make(hours: [HourlyScoreItem], now: Date, hasSevereAlert: Bool, currentTemperatureText: String? = nil) -> DayVerdict {
+    static func make(
+        hours: [HourlyScoreItem],
+        now: Date,
+        hasSevereAlert: Bool,
+        currentTemperatureText: String? = nil
+    ) -> DayVerdict {
         let sorted = hours.sorted { $0.date < $1.date }
         guard let first = sorted.first else {
             return DayVerdict(kind: .skip(bestHour: nil), score: 0)

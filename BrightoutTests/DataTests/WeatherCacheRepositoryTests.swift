@@ -1,7 +1,7 @@
-import Testing
+@testable import Brightout
 import Foundation
 import SwiftData
-@testable import Brightout
+import Testing
 
 @MainActor
 @Suite("Weather Cache Repository Tests")
@@ -152,7 +152,10 @@ struct WeatherCacheRepositoryTests {
         let loaded = try await repository.loadLatest()
 
         #expect(loaded?.location.latitude == 40.0)
-        #expect(try await repository.load(for: LocationCoordinate(latitude: 41.0, longitude: 29.0))?.location.latitude == 41.0)
+        #expect(try await repository.load(for: LocationCoordinate(
+            latitude: 41.0,
+            longitude: 29.0
+        ))?.location.latitude == 41.0)
         #expect(loaded?.current.temperatureCelsius == 30.0)
     }
 }

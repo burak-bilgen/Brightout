@@ -27,7 +27,12 @@ struct TodayContent: View {
     @State private var selectedHour: Int?
 
     private var verdict: DayVerdict {
-        DayVerdict.make(hours: state.hourlyScores, now: .now, hasSevereAlert: state.assistant.criticalAlert != nil, currentTemperatureText: state.currentWeather.temperatureText)
+        DayVerdict.make(
+            hours: state.hourlyScores,
+            now: .now,
+            hasSevereAlert: state.assistant.criticalAlert != nil,
+            currentTemperatureText: state.currentWeather.temperatureText
+        )
     }
 
     var body: some View {
@@ -90,7 +95,11 @@ struct TodayContent: View {
                 }
                 .pulseReveal(6, active: contentReady)
 
-                section(number(.week), L10n.text("section_week"), trailing: Self.dateFormatter(timeZone).string(from: .now)) {
+                section(
+                    number(.week),
+                    L10n.text("section_week"),
+                    trailing: Self.dateFormatter(timeZone).string(from: .now)
+                ) {
                     WeekBlock(days: state.dailyForecasts)
                 }
                 .pulseReveal(7, active: contentReady)
@@ -228,10 +237,10 @@ private struct VerdictBlock: View {
     let weather: HomeCurrentWeatherViewState
     let selected: HourlyScoreItem?
     let currentRain: Double
-    var nowcast: Nowcast? = nil
-    var yesterdayText: String? = nil
+    var nowcast: Nowcast?
+    var yesterdayText: String?
     /// Where the forecast is for; shown beside "Now" so the toolbar can stay icon-only.
-    var place: String? = nil
+    var place: String?
 
     @Environment(\.sky) private var sky
     @Environment(\.timeZone) private var timeZone
@@ -310,7 +319,13 @@ private struct VerdictBlock: View {
                 .foregroundStyle(poster)
             }
 
-            StaggeredText(text: verdict.headline(formatter: timeFormatter), font: PulseType.display(38), color: poster, tracking: -1, delay: 0.35)
+            StaggeredText(
+                text: verdict.headline(formatter: timeFormatter),
+                font: PulseType.display(38),
+                color: poster,
+                tracking: -1,
+                delay: 0.35
+            )
                 .padding(.top, 26)
 
             Text(verdict.detail(formatter: timeFormatter))

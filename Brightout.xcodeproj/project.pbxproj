@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4B5C /* WeatherWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4934CEF03C1F8AFB1D8CD0 /* WeatherWidgetData.swift */; };
 		05D713FCDD53F46F64B743B2 /* WidgetEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D42315E75821D881F0AFEB8 /* WidgetEntry.swift */; };
 		1C2BF16EB926075D1ABE048A /* WidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D5A8169BBE9FF4971056B1 /* WidgetProvider.swift */; };
 		67564F262FD17414009899D6 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67564F252FD17413009899D6 /* WidgetKit.framework */; };
@@ -462,6 +463,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F60718293A4B5C /* WeatherWidgetData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -50,46 +50,6 @@ struct DefaultWeatherRiskClassifier {
         }
     }
 
-    private func isRainyHour(_ hour: HourlyWeatherPoint) -> Bool {
-        (hour.precipitationChance ?? 0) >= 0.5 || (hour.precipitationAmountMm ?? 0) >= 1
-    }
-
-    /// The first spell of rain: consecutive rainy hours only. Rain at 09:00 and again at 18:00 used to be
-    /// reported as one long "09:00–19:00" spell.
-    private func mergeRainRisk(from rainHours: [HourlyWeatherPoint], calendar: Calendar) -> WeatherRisk? {
-        let sorted = rainHours.sorted { $0.date < $1.date }
-        guard let first = sorted.first else { return nil }
-
-        var spell = [first]
-        for hour in sorted.dropFirst() {
-            guard let last = spell.last, hour.date.timeIntervalSince(last.date) <= 3600 else { break }
-            spell.append(hour)
-        }
-
-        // Severity looks at all the rain ahead; the times describe the first spell.
-        let maxChance = sorted.map { $0.precipitationChance ?? 0 }.max() ?? 0
-        let maxMm = sorted.map { $0.precipitationAmountMm ?? 0 }.max() ?? 0
-        let severity: RiskLevel = (maxChance >= 0.75 || maxMm >= 2) ? .high : .medium
-
-        let formatter = DateFormatter()
-        formatter.locale = L10n.locale
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "HH:mm"
-
-        let last = spell[spell.count - 1]
-        let startTime = formatter.string(from: first.date)
-        let endTime = formatter.string(from: last.date.addingTimeInterval(3600))
-        let avgChance = Int((spell.map { $0.precipitationChance ?? 0 }.reduce(0, +) / Double(spell.count) * 100).rounded())
-        let totalMm = spell.map { $0.precipitationAmountMm ?? 0 }.reduce(0, +)
-
-        return WeatherRisk(
-            type: .rain,
-            severity: severity,
-            title: L10n.text("risk_rain_high"),
-            message: String(format: L10n.text("risk_rain_merged_message"), startTime, endTime, avgChance, String(format: "%.1f", totalMm))
-        )
-    }
-
     func makeAvoidWindows(
         from hourly: [HourlyWeatherPoint],
         profile: UserComfortProfile,
@@ -354,6 +314,56 @@ struct DefaultWeatherRiskClassifier {
             severity: feels <= -20 ? .extreme : (feels <= -10 ? .high : .medium),
             title: L10n.text("risk_cold_feels"),
             message: L10n.text("risk_cold_message")
+        )
+    }
+}
+
+// MARK: - Rain spells
+
+extension DefaultWeatherRiskClassifier {
+    private func isRainyHour(_ hour: HourlyWeatherPoint) -> Bool {
+        (hour.precipitationChance ?? 0) >= 0.5 || (hour.precipitationAmountMm ?? 0) >= 1
+    }
+
+    /// The first spell of rain: consecutive rainy hours only. Rain at 09:00 and again at 18:00 used to be
+    /// reported as one long "09:00–19:00" spell.
+    private func mergeRainRisk(from rainHours: [HourlyWeatherPoint], calendar: Calendar) -> WeatherRisk? {
+        let sorted = rainHours.sorted { $0.date < $1.date }
+        guard let first = sorted.first else { return nil }
+
+        var spell = [first]
+        for hour in sorted.dropFirst() {
+            guard let last = spell.last, hour.date.timeIntervalSince(last.date) <= 3600 else { break }
+            spell.append(hour)
+        }
+
+        // Severity looks at all the rain ahead; the times describe the first spell.
+        let maxChance = sorted.map { $0.precipitationChance ?? 0 }.max() ?? 0
+        let maxMm = sorted.map { $0.precipitationAmountMm ?? 0 }.max() ?? 0
+        let severity: RiskLevel = (maxChance >= 0.75 || maxMm >= 2) ? .high : .medium
+
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "HH:mm"
+
+        let last = spell[spell.count - 1]
+        let startTime = formatter.string(from: first.date)
+        let endTime = formatter.string(from: last.date.addingTimeInterval(3600))
+        let avgChance = Int((spell.map { $0.precipitationChance ?? 0 }.reduce(0, +) / Double(spell.count) * 100).rounded())
+        let totalMm = spell.map { $0.precipitationAmountMm ?? 0 }.reduce(0, +)
+
+        return WeatherRisk(
+            type: .rain,
+            severity: severity,
+            title: L10n.text("risk_rain_high"),
+            message: String(
+                format: L10n.text("risk_rain_merged_message"),
+                startTime,
+                endTime,
+                avgChance,
+                String(format: "%.1f", totalMm)
+            )
         )
     }
 }

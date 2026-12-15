@@ -1,7 +1,7 @@
-import Foundation
 import BackgroundTasks
-import UIKit
+import Foundation
 import OSLog
+import UIKit
 import WidgetKit
 
 final class BackgroundRefreshManager {
@@ -108,7 +108,10 @@ final class BackgroundRefreshManager {
             let result = loaded.result
 
             if result.isUsingCachedWeather == false {
-                let hours = container.homeViewStateFactory.makeViewState(from: result, profile: loaded.profile).hourlyScores
+                let hours = container.homeViewStateFactory.makeViewState(
+                    from: result,
+                    profile: loaded.profile
+                ).hourlyScores
                 let name = loaded.placeName ?? WidgetWeatherStore.lastLocationName() ?? L10n.text("home_current_location")
                 WidgetWeatherStore.write(result: result, hourlyScores: hours, locationName: name)
             }

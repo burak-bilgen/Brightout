@@ -16,12 +16,12 @@ final class NotificationThrottlingService: @unchecked Sendable {
     private let calendar: Calendar
 
     private static let minimumGap: [NotificationCategory: TimeInterval] = [
-        .weatherAlert: 4 * 3600,
+        .weatherAlert: 4 * 3600
     ]
 
     private static let dailyLimits: [NotificationCategory: Int] = [
         .morningBriefing: 1,
-        .weatherAlert: 3,
+        .weatherAlert: 3
     ]
 
     private static let recordKey = "notif_throttle_records_v2"
@@ -61,7 +61,7 @@ final class NotificationThrottlingService: @unchecked Sendable {
             let others = records
                 .filter { $0.key != plan.id && $0.value.category == plan.category.rawValue }
                 .map(\.value)
-                + accepted.filter { $0.category == plan.category }.map { Record(category: $0.category.rawValue, fireDate: $0.fireDate, contentHash: Self.contentHash($0)) }
+                + accepted.filter { $0.category == plan.category }.map(Self.record)
 
             let sameDay = others.filter { calendar.isDate($0.fireDate, inSameDayAs: plan.fireDate) }
             if let limit = Self.dailyLimits[plan.category], sameDay.count >= limit { continue }
@@ -82,7 +82,7 @@ final class NotificationThrottlingService: @unchecked Sendable {
 
         var records = loadRecords(now: now)
         for plan in plans where records[plan.id] == nil {
-            records[plan.id] = Record(category: plan.category.rawValue, fireDate: plan.fireDate, contentHash: Self.contentHash(plan))
+            records[plan.id] = Self.record(plan)
         }
         save(records)
     }
@@ -114,6 +114,10 @@ final class NotificationThrottlingService: @unchecked Sendable {
     }
 
     /// Stable across launches (FNV-1a). `String.hashValue` changes every launch.
+    private static func record(_ plan: NotificationPlan) -> Record {
+        Record(category: plan.category.rawValue, fireDate: plan.fireDate, contentHash: contentHash(plan))
+    }
+
     static func contentHash(_ plan: NotificationPlan) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in "\(plan.category.rawValue)|\(plan.title)|\(plan.body)".utf8 {
@@ -126,6 +130,14 @@ final class NotificationThrottlingService: @unchecked Sendable {
 
 extension NotificationPlan {
     func firing(at date: Date) -> NotificationPlan {
-        NotificationPlan(id: id, category: category, fireDate: date, title: title, body: body, priority: priority, reason: reason)
+        NotificationPlan(
+            id: id,
+            category: category,
+            fireDate: date,
+            title: title,
+            body: body,
+            priority: priority,
+            reason: reason
+        )
     }
 }

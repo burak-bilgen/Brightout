@@ -2,8 +2,6 @@ import Foundation
 
 struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
 
-    init() {}
-
     private enum ScoringPenalties {
         static let hotSummerMidday = 20
         static let nighttime = 15
@@ -314,21 +312,15 @@ struct DefaultActivityWindowScoringEngine: ActivityWindowScoringEngine {
     /// between bands (26.005°C used to fall through to the cold default), and cold climbs the way heat
     /// does: −15°C used to cost the same as 5°C and still scored as a good hour.
     static func goingOutTemperaturePenalty(_ temperature: Double) -> Int {
-        switch temperature {
-        case 12...26: 0
-        case 38...: 85
-        case 35..<38: 65
-        case 32..<35: 50
-        case 29..<32: 35
-        case 26..<29: 15
-        case 6..<12: 10
-        case 0..<6: 22
-        case -5..<0: 35
-        case -10..<(-5): 50
-        case -15..<(-10): 65
-        default: 80
-        }
+        if (12...26).contains(temperature) { return 0 }
+        let bands = temperature > 26 ? warmBands : coldBands
+        return bands.first { temperature >= $0.from }?.penalty ?? 80
     }
+
+    /// Lower bound and penalty, hottest first.
+    private static let warmBands: [(from: Double, penalty: Int)] = [(38, 85), (35, 65), (32, 50), (29, 35), (26, 15)]
+    /// Lower bound and penalty, mildest first; below -15°C the penalty is 80.
+    private static let coldBands: [(from: Double, penalty: Int)] = [(6, 10), (0, 22), (-5, 35), (-10, 50), (-15, 65)]
 
     private func precipitationPenalty(_ hour: HourlyWeatherPoint) -> Int {
         let chance = hour.precipitationChance ?? 0

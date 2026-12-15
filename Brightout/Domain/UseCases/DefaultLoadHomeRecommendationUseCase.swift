@@ -63,7 +63,13 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         if forceRefresh == false,
            let cached = try? await weatherCacheRepository.load(for: location),
            freshness(of: cached, now: now) == .fresh {
-            return await makeResult(snapshot: cached, profile: profile, now: now, isCached: true, usedLocation: location)
+            return await makeResult(
+                snapshot: cached,
+                profile: profile,
+                now: now,
+                isCached: true,
+                usedLocation: location
+            )
         }
 
         do {
@@ -74,7 +80,13 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
                 // A forecast we could not store is still a good forecast to show.
                 AppLogger.persistence.error("Failed to cache forecast: \(error.localizedDescription, privacy: .public)")
             }
-            return await makeResult(snapshot: snapshot, profile: profile, now: now, isCached: false, usedLocation: location)
+            return await makeResult(
+                snapshot: snapshot,
+                profile: profile,
+                now: now,
+                isCached: false,
+                usedLocation: location
+            )
         } catch {
             guard let cached = try? await weatherCacheRepository.load(for: location),
                   freshness(of: cached, now: now) != .expired else {
@@ -91,7 +103,10 @@ final class DefaultLoadHomeRecommendationUseCase: LoadHomeRecommendationUseCase 
         }
     }
 
-    private func resolveLocation(target: LocationCoordinate?, profile: UserComfortProfile) async throws -> LocationCoordinate {
+    private func resolveLocation(
+        target: LocationCoordinate?,
+        profile: UserComfortProfile
+    ) async throws -> LocationCoordinate {
         if let target {
             guard target.isUsable else { throw AppError.locationUnavailable }
             return target

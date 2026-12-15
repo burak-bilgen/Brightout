@@ -197,13 +197,16 @@ final class JourneyViewModel {
     func refreshTrip(now: Date = .now) async {
         for activity in Activity<JourneyActivityAttributes>.activities {
             let state = activity.content.state
-            if now > state.arrival.addingTimeInterval(15 * 60) {
+            if Self.isFinished(arrival: state.arrival, now: now) {
                 await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .immediate)
                 if activity.id == activeActivityID { activeActivityID = nil }
                 continue
             }
             if activity.id == activeActivityID, let route = selectedRoute {
-                let trip = route.assessment(departingAt: max(now, state.arrival.addingTimeInterval(-route.route.expectedTravelTime)))
+                let departure = Self.trackedDeparture(
+                    arrival: state.arrival, travelTime: route.route.expectedTravelTime, now: now
+                )
+                let trip = route.assessment(departingAt: departure)
                 await activity.update(Self.content(for: trip, advice: route.advice))
             }
         }
@@ -215,8 +218,11 @@ final class JourneyViewModel {
     /// Ends trips that have arrived, even when the journey screen isn't open.
     static func endFinishedTrips(now: Date = .now) async {
         for activity in Activity<JourneyActivityAttributes>.activities
-        where now > activity.content.state.arrival.addingTimeInterval(15 * 60) {
-            await activity.end(ActivityContent(state: activity.content.state, staleDate: nil), dismissalPolicy: .immediate)
+        where isFinished(arrival: activity.content.state.arrival, now: now) {
+            await activity.end(
+                ActivityContent(state: activity.content.state, staleDate: nil),
+                dismissalPolicy: .immediate
+            )
         }
     }
 
@@ -227,16 +233,36 @@ final class JourneyViewModel {
         activeActivityID = nil
     }
 
-    private static func content(for trip: JourneyAssessment, advice: JourneyAdvice) -> ActivityContent<JourneyActivityAttributes.ContentState> {
+    /// How long a trip stays on the lock screen after its arrival time.
+    static let finishGrace: TimeInterval = 15 * 60
+
+    static func isFinished(arrival: Date, now: Date) -> Bool {
+        now > arrival.addingTimeInterval(finishGrace)
+    }
+
+    /// The departure a running trip is re-scored for: the planned one, or now once you're on the way.
+    static func trackedDeparture(arrival: Date, travelTime: TimeInterval, now: Date) -> Date {
+        max(now, arrival.addingTimeInterval(-travelTime))
+    }
+
+    private static func headline(for trip: JourneyAssessment) -> String {
+        guard let hazard = trip.hazards.first else { return L10n.text("journey_live_clear") }
+        return L10n.formatted("journey_live_watch", JourneyText.hazardTitle(hazard.kind).lowercased(with: L10n.locale))
+    }
+
+    private static func content(
+        for trip: JourneyAssessment,
+        advice: JourneyAdvice
+    ) -> ActivityContent<JourneyActivityAttributes.ContentState> {
         let state = JourneyActivityAttributes.ContentState(
             signal: JourneyText.signal(for: advice, score: trip.score),
-            headline: trip.hazards.first.map { L10n.formatted("journey_live_watch", JourneyText.hazardTitle($0.kind).lowercased(with: L10n.locale)) } ?? L10n.text("journey_live_clear"),
+            headline: headline(for: trip),
             detail: trip.firstHazardOutlook.map { L10n.formatted("journey_live_from", JourneyText.time($0.arrival)) },
             symbolName: trip.outlooks.first?.hour?.symbolName ?? "cloud.sun.fill",
             arrival: trip.arrival,
             score: trip.score ?? 0
         )
-        return ActivityContent(state: state, staleDate: trip.arrival.addingTimeInterval(15 * 60))
+        return ActivityContent(state: state, staleDate: trip.arrival.addingTimeInterval(finishGrace))
     }
 }
 

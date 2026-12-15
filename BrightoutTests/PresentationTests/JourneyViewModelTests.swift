@@ -1,16 +1,27 @@
+@testable import Brightout
 import Foundation
 import Testing
 import WizPathKit
-@testable import Brightout
 
 /// Routes whose length depends on the mode, and whose answer can be slowed down.
 private struct FakeRouting: JourneyRouting {
     let carDelay: Duration
 
-    func routes(from origin: JourneyCoordinate, to destination: JourneyCoordinate, mode: TravelMode, departure: Date) async throws -> [JourneyRoute] {
+    func routes(
+        from origin: JourneyCoordinate,
+        to destination: JourneyCoordinate,
+        mode: TravelMode,
+        departure: Date
+    ) async throws -> [JourneyRoute] {
         if mode == .car { try await Task.sleep(for: carDelay) }
         let minutes: Double = mode == .car ? 10 : 40
-        return [JourneyRoute(id: 1, name: mode.rawValue, distanceMeters: 3000, expectedTravelTime: minutes * 60, coordinates: [origin, destination])]
+        return [JourneyRoute(
+            id: 1,
+            name: mode.rawValue,
+            distanceMeters: 3000,
+            expectedTravelTime: minutes * 60,
+            coordinates: [origin, destination]
+        )]
     }
 }
 
@@ -18,9 +29,9 @@ private struct FakeRouting: JourneyRouting {
 private struct ClearingWeather: JourneyWeatherSource {
     func hourlyForecast(at coordinate: JourneyCoordinate) async throws -> [JourneyHour] {
         let now = Date.now
-        let start = Calendar.current.dateInterval(of: .hour, for: now)!.start
-        return (0..<12).map { i in
-            let date = start.addingTimeInterval(Double(i) * 3600)
+        let start = Calendar.current.dateInterval(of: .hour, for: now)?.start ?? now
+        return (0..<12).map { offset in
+            let date = start.addingTimeInterval(Double(offset) * 3600)
             let wet = date < now.addingTimeInterval(2 * 3600)
             return JourneyHour(
                 date: date,
@@ -41,9 +52,8 @@ struct JourneyViewModelTests {
         JourneyViewModel(
             planner: JourneyPlanner(routing: FakeRouting(carDelay: carDelay), weather: ClearingWeather()),
             mode: .car,
-            quickPlaces: [place],
-            currentLocation: { LocationCoordinate(latitude: 41.04, longitude: 29.0) }
-        )
+            quickPlaces: [place]
+        ) { LocationCoordinate(latitude: 41.04, longitude: 29.0) }
     }
 
     @Test("Switching mode while a plan loads shows the new mode's routes")
@@ -75,9 +85,30 @@ struct JourneyViewModelTests {
         model.allowsLaterDepartures = true
         await model.choose(place)
         guard case .leaveAt = model.selectedRoute?.advice else {
-            Issue.record("expected the advice to wait for the rain to pass, got \(String(describing: model.selectedRoute?.advice))")
+            let advice = String(describing: model.selectedRoute?.advice)
+            Issue.record("expected the advice to wait for the rain to pass, got \(advice)")
             return
         }
         #expect(model.selectedDeparture > 0)
+    }
+
+    @Test("A trip leaves the lock screen 15 minutes after its arrival, not hours later")
+    func liveActivityEndsAfterArrival() {
+        let arrival = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(!JourneyViewModel.isFinished(arrival: arrival, now: arrival.addingTimeInterval(-600)))
+        #expect(!JourneyViewModel.isFinished(arrival: arrival, now: arrival.addingTimeInterval(14 * 60)))
+        #expect(JourneyViewModel.isFinished(arrival: arrival, now: arrival.addingTimeInterval(16 * 60)))
+        #expect(JourneyViewModel.isFinished(arrival: arrival, now: arrival.addingTimeInterval(3 * 3600)))
+    }
+
+    @Test("A running trip is re-scored for its planned departure, then for now once under way")
+    func liveActivityTracksTheTrip() {
+        let arrival = Date(timeIntervalSince1970: 1_800_000_000)
+        let travel: TimeInterval = 30 * 60
+        let planned = arrival.addingTimeInterval(-travel)
+        let early = planned.addingTimeInterval(-3600)
+        #expect(JourneyViewModel.trackedDeparture(arrival: arrival, travelTime: travel, now: early) == planned)
+        let underway = planned.addingTimeInterval(600)
+        #expect(JourneyViewModel.trackedDeparture(arrival: arrival, travelTime: travel, now: underway) == underway)
     }
 }

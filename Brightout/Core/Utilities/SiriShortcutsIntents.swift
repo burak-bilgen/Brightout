@@ -7,7 +7,11 @@ import WidgetKit
 /// Siri's words, kept apart from the intents so they can be tested.
 enum SiriText {
     /// Rounded, in the user's units, with the unit. It used to cut 7.9°C down to "7" and say no unit.
-    static func temperature(current: CurrentWeatherPoint, unitSystem: UnitSystem, mapper: WeatherPresentationMapper = WeatherPresentationMapper()) -> String {
+    static func temperature(
+        current: CurrentWeatherPoint,
+        unitSystem: UnitSystem,
+        mapper: WeatherPresentationMapper = WeatherPresentationMapper()
+    ) -> String {
         L10n.formatted(
             "siri_response_temp_template",
             mapper.temperatureText(current.temperatureCelsius, unitSystem: unitSystem),
@@ -165,7 +169,13 @@ struct GetBestActivityWindowIntent: AppIntent {
                 let startTime = formatter.string(from: window.bestWindow.start)
                 let endTime = formatter.string(from: window.bestWindow.end)
 
-                let response = L10n.formatted("siri_best_time_for_activity", targetActivity.localizedTitle, startTime, endTime, SiriText.score(window.score))
+                let response = L10n.formatted(
+                    "siri_best_time_for_activity",
+                    targetActivity.localizedTitle,
+                    startTime,
+                    endTime,
+                    SiriText.score(window.score)
+                )
 
                 return .result(value: response, dialog: IntentDialog(stringLiteral: response))
             } else {
@@ -175,7 +185,13 @@ struct GetBestActivityWindowIntent: AppIntent {
                 let startTime = formatter.string(from: firstWindow.bestWindow.start)
                 let endTime = formatter.string(from: firstWindow.bestWindow.end)
 
-                let response = L10n.formatted("siri_best_time_for_activity", firstWindow.activityType.localizedTitle, startTime, endTime, SiriText.score(firstWindow.score))
+                let response = L10n.formatted(
+                    "siri_best_time_for_activity",
+                    firstWindow.activityType.localizedTitle,
+                    startTime,
+                    endTime,
+                    SiriText.score(firstWindow.score)
+                )
 
                 return .result(value: response, dialog: IntentDialog(stringLiteral: response))
             }

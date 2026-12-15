@@ -49,7 +49,12 @@ enum MorningBriefingPlanner {
         let body: String
         if let morningAdvice {
             title = Self.title(for: morningAdvice.outdoorDecision)
-            body = buildBody(recommendation: morningAdvice, now: fireDate, calendar: calendar, commuteBriefing: commuteBriefing)
+            body = buildBody(
+                recommendation: morningAdvice,
+                now: fireDate,
+                calendar: calendar,
+                commuteBriefing: commuteBriefing
+            )
         } else {
             title = L10n.text("notif_morning_title_generic")
             body = ([L10n.text("notif_morning_body_generic")] + (commuteBriefing.map { [buildCommuteSection($0)] } ?? []))

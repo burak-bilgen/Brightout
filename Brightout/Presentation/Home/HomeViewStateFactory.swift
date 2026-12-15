@@ -25,14 +25,28 @@ final class HomeViewStateFactory {
         return HomeViewState(
             recommendation: result.recommendation,
             assistant: makeAssistantState(from: result),
-            currentWeather: makeCurrentWeatherState(from: result.currentWeather, dailyPoints: result.dailyPoints, unitSystem: unitSystem, calendar: calendar),
+            currentWeather: makeCurrentWeatherState(
+                from: result.currentWeather,
+                dailyPoints: result.dailyPoints,
+                unitSystem: unitSystem,
+                calendar: calendar
+            ),
             dailyForecasts: makeDailyForecasts(from: result.dailyPoints, unitSystem: unitSystem, calendar: calendar),
-            hourlyScores: makeHourlyScores(from: result.hourlyPoints, profile: profile, unitSystem: unitSystem, calendar: calendar),
+            hourlyScores: makeHourlyScores(
+                from: result.hourlyPoints,
+                profile: profile,
+                unitSystem: unitSystem,
+                calendar: calendar
+            ),
             lastUpdatedText: lastUpdatedText(for: result.weatherFetchedAt),
             isUsingCachedWeather: result.isUsingCachedWeather,
             warningMessage: result.warningMessage,
             attribution: result.attribution,
-            atmosphere: makeAtmosphere(from: result.currentWeather, today: today(in: result.dailyPoints, calendar: calendar), unitSystem: unitSystem),
+            atmosphere: makeAtmosphere(
+                from: result.currentWeather,
+                today: today(in: result.dailyPoints, calendar: calendar),
+                unitSystem: unitSystem
+            ),
             nowcast: Nowcast.make(minutes: result.minutePoints, now: dateProvider.now),
             yesterdayText: yesterdayText(for: result, calendar: calendar),
             location: result.usedLocation,
@@ -49,7 +63,10 @@ private extension HomeViewStateFactory {
     }
 
     func yesterdayText(for result: HomeRecommendationResult, calendar: Calendar) -> String? {
-        guard let today = today(in: result.dailyPoints, calendar: calendar), let place = result.usedLocation else { return nil }
+        guard let today = today(
+            in: result.dailyPoints,
+            calendar: calendar
+        ), let place = result.usedLocation else { return nil }
         let difference = YesterdayComparison(calendar: calendar).record(
             todayHigh: today.highTemperatureCelsius,
             latitude: place.latitude,
@@ -301,7 +318,11 @@ private extension HomeViewStateFactory {
 }
 
 private extension HomeViewStateFactory {
-    func makeDailyForecasts(from dailyPoints: [DailyWeatherPoint], unitSystem: UnitSystem, calendar: Calendar) -> [DailyForecastItem] {
+    func makeDailyForecasts(
+        from dailyPoints: [DailyWeatherPoint],
+        unitSystem: UnitSystem,
+        calendar: Calendar
+    ) -> [DailyForecastItem] {
         let todayStart = calendar.startOfDay(for: dateProvider.now)
 
         return dailyPoints.map { point in

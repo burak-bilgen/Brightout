@@ -52,7 +52,9 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
         let isTomorrow = plan.isTomorrow
         // Risks and avoid windows only look at hours you'd plausibly be out in. A cold 23:00 or a warm
         // 02:00 is not a reason to call the whole day dangerous.
-        let outdoorHours = plan.hours.filter { isActiveHour(calendar.component(.hour, from: $0.date), profile: profile) }
+        let outdoorHours = plan.hours.filter {
+            isActiveHour(calendar.component(.hour, from: $0.date), profile: profile)
+        }
         let currentCounts = !isTomorrow && isActiveHour(calendar.component(.hour, from: now), profile: profile)
         let forecastRisks = riskClassifier.uniqueRisks(
             from: outdoorHours,
@@ -80,13 +82,8 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
             calendar: calendar
         )
 
-        let goingOutRecommendation: ActivityRecommendation? = bestOutdoorWindow.map { window in
-            ActivityRecommendation(
-                activityType: .goingOutside,
-                bestWindow: window,
-                score: outdoorScore,
-                reason: ""
-            )
+        let goingOutRecommendation = bestOutdoorWindow.map {
+            ActivityRecommendation(activityType: .goingOutside, bestWindow: $0, score: outdoorScore, reason: "")
         }
 
         let outfit = outfitDecisionEngine.recommendOutfit(input: OutfitRecommendationInput(
@@ -176,6 +173,100 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
         )?.bestWindow
     }
 
+    private func makeOutdoorScore(
+        from hourly: [HourlyWeatherPoint],
+        profile: UserComfortProfile,
+        risks: [WeatherRisk],
+        calendar: Calendar
+    ) -> WeatherScore {
+        let activeHours = hourly.filter { isActiveHour(calendar.component(.hour, from: $0.date), profile: profile) }
+        // Score the outdoor hours; when the forecast has none (a short forecast late in the day),
+        // score what it does have rather than report "limited data" with a made-up 40.
+        let activeScores = (activeHours.isEmpty ? hourly : activeHours)
+            .map {
+                activityWindowScoringEngine.score(
+                    hour: $0,
+                    activity: .goingOutside,
+                    profile: profile,
+                    calendar: calendar
+                ).rawValue
+            }
+
+        guard activeScores.isEmpty == false else {
+            return WeatherScore(rawValue: 40, label: L10n.text("weather_limited_data"))
+        }
+
+        let average = Double(activeScores.reduce(0, +)) / Double(activeScores.count)
+        var score = Int(average.rounded())
+
+        if risks.contains(where: { $0.severity == .extreme }) {
+            score = min(score, 34)
+        } else if risks.contains(where: { $0.severity == .high }) {
+            score = min(score, 58)
+        } else if risks.contains(where: { $0.severity == .medium }) {
+            score = min(score, 74)
+        }
+
+        return WeatherScore(rawValue: score)
+    }
+
+    private func isActiveHour(_ hourOfDay: Int, profile: UserComfortProfile) -> Bool {
+        let startHour = 7
+
+        // Quiet hours are a clock time the user set ("from 22:00"), so read them on their own clock.
+        let endHour = profile.quietHours.map { quiet in
+            var clock = Calendar(identifier: .gregorian)
+            clock.timeZone = quiet.timeZone
+            return clock.component(.hour, from: quiet.start)
+        } ?? 21
+
+        if endHour > startHour {
+            return hourOfDay >= startHour && hourOfDay < endHour
+        } else {
+            return hourOfDay >= startHour || hourOfDay < endHour
+        }
+    }
+
+    private func summaryText(
+        decision: OutdoorDecision,
+        bestWindow: TimeWindow?,
+        risks: [WeatherRisk]
+    ) -> String {
+        if let risk = risks.first(where: { $0.severity >= .high }) {
+            return String(format: L10n.text("summary_risk_format"), risk.title, L10n.text("decision_risk_high_message"))
+        }
+
+        if let bestWindow {
+            return String(format: L10n.text("summary_best_time_format"), bestWindow.shortDisplayText, L10n.text("decision_best_window_message"))
+        }
+
+        switch decision {
+        case .good: return L10n.text("decision_good_message")
+        case .moderate: return L10n.text("decision_moderate_message")
+        case .risky: return L10n.text("decision_risky_message")
+        case .avoid: return L10n.text("decision_avoid_message")
+        }
+    }
+
+    private func explanation(
+        score: WeatherScore,
+        risks: [WeatherRisk],
+        avoidWindows: [AvoidWindowRecommendation]
+    ) -> String {
+        let riskText = risks.isEmpty
+            ? L10n.text("decision_no_risk")
+            : risks.map { $0.title.lowercased() }.joined(separator: ", ")
+        let avoidText = avoidWindows.isEmpty
+            ? L10n.text("decision_no_avoid")
+            : avoidWindows.map(\.window.shortDisplayText).joined(separator: ", ")
+
+        return String(format: L10n.text("explanation_format"), String(score.displayValue), riskText, avoidText)
+    }
+}
+
+// MARK: - Helpers
+
+extension DefaultWeatherDecisionEngine {
     private func uniqueRisks(_ risks: [WeatherRisk]) -> [WeatherRisk] {
         var bestByType: [WeatherRiskType: WeatherRisk] = [:]
         for risk in risks {
@@ -304,95 +395,5 @@ struct DefaultWeatherDecisionEngine: WeatherDecisionEngine {
             return .airQuality
         }
         return .storm
-    }
-
-    private func makeOutdoorScore(
-        from hourly: [HourlyWeatherPoint],
-        profile: UserComfortProfile,
-        risks: [WeatherRisk],
-        calendar: Calendar
-    ) -> WeatherScore {
-        let activeHours = hourly.filter { isActiveHour(calendar.component(.hour, from: $0.date), profile: profile) }
-        // Score the outdoor hours; when the forecast has none (a short forecast late in the day),
-        // score what it does have rather than report "limited data" with a made-up 40.
-        let activeScores = (activeHours.isEmpty ? hourly : activeHours)
-            .map {
-                activityWindowScoringEngine.score(
-                    hour: $0,
-                    activity: .goingOutside,
-                    profile: profile,
-                    calendar: calendar
-                ).rawValue
-            }
-
-        guard activeScores.isEmpty == false else {
-            return WeatherScore(rawValue: 40, label: L10n.text("weather_limited_data"))
-        }
-
-        let average = Double(activeScores.reduce(0, +)) / Double(activeScores.count)
-        var score = Int(average.rounded())
-
-        if risks.contains(where: { $0.severity == .extreme }) {
-            score = min(score, 34)
-        } else if risks.contains(where: { $0.severity == .high }) {
-            score = min(score, 58)
-        } else if risks.contains(where: { $0.severity == .medium }) {
-            score = min(score, 74)
-        }
-
-        return WeatherScore(rawValue: score)
-    }
-
-    private func isActiveHour(_ hourOfDay: Int, profile: UserComfortProfile) -> Bool {
-        let startHour = 7
-
-        // Quiet hours are a clock time the user set ("from 22:00"), so read them on their own clock.
-        let endHour = profile.quietHours.map { quiet in
-            var clock = Calendar(identifier: .gregorian)
-            clock.timeZone = quiet.timeZone
-            return clock.component(.hour, from: quiet.start)
-        } ?? 21
-
-        if endHour > startHour {
-            return hourOfDay >= startHour && hourOfDay < endHour
-        } else {
-            return hourOfDay >= startHour || hourOfDay < endHour
-        }
-    }
-
-    private func summaryText(
-        decision: OutdoorDecision,
-        bestWindow: TimeWindow?,
-        risks: [WeatherRisk]
-    ) -> String {
-        if let risk = risks.first(where: { $0.severity >= .high }) {
-            return String(format: L10n.text("summary_risk_format"), risk.title, L10n.text("decision_risk_high_message"))
-        }
-
-        if let bestWindow {
-            return String(format: L10n.text("summary_best_time_format"), bestWindow.shortDisplayText, L10n.text("decision_best_window_message"))
-        }
-
-        switch decision {
-        case .good: return L10n.text("decision_good_message")
-        case .moderate: return L10n.text("decision_moderate_message")
-        case .risky: return L10n.text("decision_risky_message")
-        case .avoid: return L10n.text("decision_avoid_message")
-        }
-    }
-
-    private func explanation(
-        score: WeatherScore,
-        risks: [WeatherRisk],
-        avoidWindows: [AvoidWindowRecommendation]
-    ) -> String {
-        let riskText = risks.isEmpty
-            ? L10n.text("decision_no_risk")
-            : risks.map { $0.title.lowercased() }.joined(separator: ", ")
-        let avoidText = avoidWindows.isEmpty
-            ? L10n.text("decision_no_avoid")
-            : avoidWindows.map(\.window.shortDisplayText).joined(separator: ", ")
-
-        return String(format: L10n.text("explanation_format"), String(score.displayValue), riskText, avoidText)
     }
 }

@@ -1,10 +1,14 @@
+@testable import Brightout
 import Foundation
 import Testing
-@testable import Brightout
 
 struct SiriTextTests {
     private func current(_ celsius: Double, feels: Double) -> CurrentWeatherPoint {
-        WeatherTestFixtures.snapshot(now: .now, temperature: { _ in celsius }, apparentTemperature: { _ in feels }).current
+        WeatherTestFixtures.snapshot(
+            now: .now,
+            temperature: { _ in celsius },
+            apparentTemperature: { _ in feels }
+        ).current
     }
 
     @Test("The score is text, so the %@ template doesn't crash, and it is out of 100")
@@ -35,7 +39,14 @@ struct SiriTextTests {
     @Test("Background work and Siri use the selected saved place")
     func selectedPlace() {
         var profile = WeatherTestFixtures.profile()
-        let yakutsk = SavedLocation(id: "yakutsk", name: "Yakutsk", latitude: 62.03, longitude: 129.73, address: "", isFavorite: false)
+        let yakutsk = SavedLocation(
+            id: "yakutsk",
+            name: "Yakutsk",
+            latitude: 62.03,
+            longitude: 129.73,
+            address: "",
+            isFavorite: false
+        )
         profile.savedLocations = [yakutsk]
         profile.selectedLocationID = "yakutsk"
         #expect(SelectedPlaceForecast.selectedPlace(in: profile)?.name == "Yakutsk")

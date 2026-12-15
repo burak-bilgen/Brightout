@@ -1,7 +1,7 @@
+@testable import Brightout
 import Foundation
 import SwiftData
 import Testing
-@testable import Brightout
 
 /// Every forecast on screen belongs to the place on screen.
 ///
@@ -91,7 +91,10 @@ struct LocationScopedWeatherTests {
         let coalescer = WeatherRequestCoalescer()
         let weather = ScriptedWeather()
         let now = Date()
-        _ = try await coalescer.snapshot(for: Self.istanbul, now: now) { try await weather.fetchWeather(for: Self.istanbul) }
+        _ = try await coalescer.snapshot(
+            for: Self.istanbul,
+            now: now
+        ) { try await weather.fetchWeather(for: Self.istanbul) }
         let second = try await coalescer.snapshot(for: Self.yakutsk, now: now.addingTimeInterval(1)) {
             try await weather.fetchWeather(for: Self.yakutsk)
         }
@@ -103,9 +106,18 @@ struct LocationScopedWeatherTests {
         let coalescer = WeatherRequestCoalescer()
         let weather = ScriptedWeather()
         let now = Date()
-        _ = try await coalescer.snapshot(for: Self.istanbul, now: now) { try await weather.fetchWeather(for: Self.istanbul) }
-        _ = try await coalescer.snapshot(for: Self.istanbul, now: now.addingTimeInterval(20)) { try await weather.fetchWeather(for: Self.istanbul) }
-        _ = try await coalescer.snapshot(for: Self.istanbul, now: now.addingTimeInterval(90)) { try await weather.fetchWeather(for: Self.istanbul) }
+        _ = try await coalescer.snapshot(
+            for: Self.istanbul,
+            now: now
+        ) { try await weather.fetchWeather(for: Self.istanbul) }
+        _ = try await coalescer.snapshot(
+            for: Self.istanbul,
+            now: now.addingTimeInterval(20)
+        ) { try await weather.fetchWeather(for: Self.istanbul) }
+        _ = try await coalescer.snapshot(
+            for: Self.istanbul,
+            now: now.addingTimeInterval(90)
+        ) { try await weather.fetchWeather(for: Self.istanbul) }
         #expect(weather.requested.count == 2)
     }
 
@@ -114,9 +126,13 @@ struct LocationScopedWeatherTests {
         let weather = ScriptedWeather()
         weather.delay = .milliseconds(100)
         let now = Date()
-        async let a = coalescer.snapshot(for: Self.istanbul, now: now) { try await weather.fetchWeather(for: Self.istanbul) }
-        async let b = coalescer.snapshot(for: Self.istanbul, now: now) { try await weather.fetchWeather(for: Self.istanbul) }
-        _ = try await (a, b)
+        async let first = coalescer.snapshot(for: Self.istanbul, now: now) {
+            try await weather.fetchWeather(for: Self.istanbul)
+        }
+        async let second = coalescer.snapshot(for: Self.istanbul, now: now) {
+            try await weather.fetchWeather(for: Self.istanbul)
+        }
+        _ = try await (first, second)
         #expect(weather.requested.count == 1)
     }
 
@@ -125,7 +141,10 @@ struct LocationScopedWeatherTests {
         let weather = ScriptedWeather()
         weather.failing = true
         let now = Date()
-        _ = try? await coalescer.snapshot(for: Self.istanbul, now: now) { try await weather.fetchWeather(for: Self.istanbul) }
+        _ = try? await coalescer.snapshot(
+            for: Self.istanbul,
+            now: now
+        ) { try await weather.fetchWeather(for: Self.istanbul) }
         weather.failing = false
         let ok = try await coalescer.snapshot(for: Self.istanbul, now: now.addingTimeInterval(1)) {
             try await weather.fetchWeather(for: Self.istanbul)
@@ -136,7 +155,10 @@ struct LocationScopedWeatherTests {
     // MARK: SwiftData cache
 
     @Test func swiftDataCacheKeepsOneForecastPerCity() async throws {
-        let container = try ModelContainer(for: WeatherSnapshotModel.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let container = try ModelContainer(
+            for: WeatherSnapshotModel.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
         let cache = SwiftDataWeatherCacheRepository(modelContext: ModelContext(container))
         let weather = ScriptedWeather()
 
@@ -150,8 +172,44 @@ struct LocationScopedWeatherTests {
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<WeatherSnapshotModel>()) <= 2)
     }
 
+    @Test("Saves and loads from many background tasks at once leave one record per city")
+    func swiftDataCacheIsSafeUnderConcurrentUse() async throws {
+        let container = try ModelContainer(
+            for: WeatherSnapshotModel.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let cache = SwiftDataWeatherCacheRepository(modelContext: ModelContext(container))
+        let weather = ScriptedWeather()
+        let places = (0..<5).map { LocationCoordinate(latitude: 30 + Double($0) * 5, longitude: 20 + Double($0) * 10) }
+        var fetched: [WeatherSnapshot] = []
+        for place in places { fetched.append(try await weather.fetchWeather(for: place)) }
+        let snapshots = fetched
+
+        // The callers are off the main actor, like the background refresh and the Siri intents.
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for round in 0..<8 {
+                for snapshot in snapshots {
+                    group.addTask {
+                        try await cache.save(snapshot)
+                        _ = try await cache.load(for: snapshots[round % snapshots.count].location)
+                    }
+                }
+            }
+            try await group.waitForAll()
+        }
+
+        for place in places {
+            #expect(try await cache.load(for: place)?.location == place)
+        }
+        let stored = try ModelContext(container).fetch(FetchDescriptor<WeatherSnapshotModel>())
+        #expect(stored.count == places.count)
+    }
+
     @Test func swiftDataCacheKeepsStaleForecastsUpToTheLongestUsableAge() async throws {
-        let container = try ModelContainer(for: WeatherSnapshotModel.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let container = try ModelContainer(
+            for: WeatherSnapshotModel.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
         let cache = SwiftDataWeatherCacheRepository(modelContext: ModelContext(container))
         let old = try await ScriptedWeather(fetchedAt: Date().addingTimeInterval(-8 * 3600)).fetchWeather(for: Self.istanbul)
         try await cache.save(old)
@@ -162,7 +220,10 @@ struct LocationScopedWeatherTests {
     @Test func nearbyPointsCountAsTheSamePlace() {
         #expect(Self.istanbul.isNear(LocationCoordinate(latitude: 41.01, longitude: 28.98)))
         #expect(!Self.istanbul.isNear(Self.yakutsk))
-        #expect(LocationCoordinate(latitude: 0.5, longitude: 179.99).isNear(LocationCoordinate(latitude: 0.5, longitude: -179.99)))
+        #expect(LocationCoordinate(
+            latitude: 0.5,
+            longitude: 179.99
+        ).isNear(LocationCoordinate(latitude: 0.5, longitude: -179.99)))
     }
 
     @Test func timeZoneFromLocalMidnight() {
@@ -201,7 +262,10 @@ final class ScriptedWeather: WeatherRepository, @unchecked Sendable {
         if delay > .zero { try await Task.sleep(for: delay) }
         if failing { throw failure }
         let date = fetchedAt ?? Date()
-        return try await MockWeatherRepository(dateProvider: FixedDate(now: date), delay: .zero).fetchWeather(for: location)
+        return try await MockWeatherRepository(
+            dateProvider: FixedDate(now: date),
+            delay: .zero
+        ).fetchWeather(for: location)
     }
 }
 

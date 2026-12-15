@@ -39,11 +39,12 @@ final class DefaultScheduleSmartNotificationsUseCase: ScheduleSmartNotifications
             recommendation: recommendation,
             profile: profile,
             now: now,
-            calendar: calendar,
-            forecastAt: { [decisionEngine] date in
-                Self.recommendation(at: date, hourly: hourlyPoints, profile: profile, timeZone: timeZone, engine: decisionEngine)
-            }
-        )
+            calendar: calendar
+        ) { [decisionEngine] date in
+            Self.recommendation(
+                at: date, hourly: hourlyPoints, profile: profile, timeZone: timeZone, engine: decisionEngine
+            )
+        }
 
         let throttledPlans = throttlingService.throttle(allPlans, now: now)
 
@@ -65,9 +66,10 @@ final class DefaultScheduleSmartNotificationsUseCase: ScheduleSmartNotifications
     ) -> DailyRecommendation? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let sameDay = hourly.filter { calendar.isDate($0.date, inSameDayAs: date) && $0.date.addingTimeInterval(3600) > date }
-        guard sameDay.count >= 6,
-              let first = hourly.filter({ $0.date.addingTimeInterval(3600) > date }).min(by: { $0.date < $1.date }) else { return nil }
+        // The hour that contains `date` counts, like "now" does on the home screen.
+        let ahead = hourly.filter { $0.date.addingTimeInterval(3600) > date }
+        let sameDay = ahead.filter { calendar.isDate($0.date, inSameDayAs: date) }
+        guard sameDay.count >= 6, let first = ahead.min(by: { $0.date < $1.date }) else { return nil }
         let current = CurrentWeatherPoint(
             date: date,
             temperatureCelsius: first.temperatureCelsius,

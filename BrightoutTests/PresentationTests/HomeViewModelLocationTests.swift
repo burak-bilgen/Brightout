@@ -1,6 +1,6 @@
+@testable import Brightout
 import Foundation
 import Testing
-@testable import Brightout
 
 /// Picking, deleting and switching places on the home page.
 @MainActor
@@ -118,7 +118,12 @@ final class DelayedWeather: WeatherRepository, @unchecked Sendable {
 }
 
 private final class NoNotifications: ScheduleSmartNotificationsUseCase {
-    func execute(recommendation: DailyRecommendation, profile: UserComfortProfile, hourlyPoints: [HourlyWeatherPoint], timeZone: TimeZone) async throws -> [NotificationPlan] { [] }
+    func execute(
+        recommendation: DailyRecommendation,
+        profile: UserComfortProfile,
+        hourlyPoints: [HourlyWeatherPoint],
+        timeZone: TimeZone
+    ) async throws -> [NotificationPlan] { [] }
 }
 
 private final class WrongPlaceUseCase: LoadHomeRecommendationUseCase {
